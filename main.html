@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K8S NEXUS — Kubernetes Command Academy</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+--cyan:#00f0ff;--purple:#b44aff;--magenta:#ff2d95;--blue:#0066ff;
+--dark:#06080d;--darker:#030406;--panel:rgba(8,16,32,0.85);
+--grid:rgba(0,240,255,0.04);--glow-cyan:0 0 20px rgba(0,240,255,0.4);
+--glow-purple:0 0 20px rgba(180,74,255,0.4);--glow-magenta:0 0 20px rgba(255,45,149,0.4);
+--font-display:'Orbitron',sans-serif;--font-body:'Rajdhani',sans-serif;--font-mono:'Share Tech Mono',monospace;
+}
+html{scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--cyan) var(--darker)}
+body{background:var(--darker);color:#c8d6e5;font-family:var(--font-body);overflow-x:hidden;line-height:1.6}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--darker)}
+::-webkit-scrollbar-thumb{background:var(--cyan);border-radius:3px}
+canvas#bgCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.grid-overlay{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;pointer-events:none;
+background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+background-size:60px 60px;opacity:0.6}
+.scan-line{position:fixed;top:0;left:0;width:100%;height:100%;z-index:2;pointer-events:none;
+background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,240,255,0.008) 2px,rgba(0,240,255,0.008) 4px)}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:16px 40px;
+display:flex;align-items:center;justify-content:space-between;
+background:linear-gradient(180deg,rgba(3,4,6,0.95),rgba(3,4,6,0));
+backdrop-filter:blur(12px);border-bottom:1px solid rgba(0,240,255,0.08)}
+.nav-logo{font-family:var(--font-display);font-size:1.4rem;font-weight:800;letter-spacing:4px;
+background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-logo span{font-size:0.8rem;letter-spacing:6px;display:block;-webkit-text-fill-color:rgba(200,214,229,0.5);margin-top:2px}
+.nav-links{display:flex;gap:28px;list-style:none}
+.nav-links a{font-family:var(--font-mono);font-size:0.9rem;color:rgba(200,214,229,0.5);text-decoration:none;
+letter-spacing:2px;text-transform:uppercase;transition:all 0.3s;position:relative;padding:4px 0}
+.nav-links a:hover,.nav-links a.active{color:var(--cyan)}
+.nav-links a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--cyan);transition:width 0.3s}
+.nav-links a:hover::after,.nav-links a.active::after{width:100%}
+.nav-status{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:0.85rem;color:rgba(200,214,229,0.4)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:pulse-dot 2s infinite}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* HERO */
+.hero{position:relative;z-index:10;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:120px 40px 80px}
+.hero-badge{font-family:var(--font-mono);font-size:0.85rem;letter-spacing:6px;text-transform:uppercase;color:var(--purple);
+border:1px solid rgba(180,74,255,0.3);padding:6px 20px;margin-bottom:32px;
+background:rgba(180,74,255,0.05);display:inline-block;opacity:0;animation:fadeUp 0.8s 0.3s forwards}
+.hero h1{font-family:var(--font-display);font-size:clamp(2.8rem,8vw,6.5rem);font-weight:900;letter-spacing:8px;line-height:1;
+margin-bottom:24px;opacity:0;animation:fadeUp 0.8s 0.5s forwards}
+.hero h1 .line1{display:block;background:linear-gradient(90deg,var(--cyan),#fff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero h1 .line2{display:block;font-size:0.45em;letter-spacing:16px;-webkit-text-fill-color:rgba(200,214,229,0.25);margin-top:8px}
+.hero-sub{font-family:var(--font-body);font-size:1.4rem;font-weight:300;color:rgba(200,214,229,0.5);max-width:560px;
+margin-bottom:48px;letter-spacing:1px;opacity:0;animation:fadeUp 0.8s 0.7s forwards}
+.hero-cta{display:inline-flex;align-items:center;gap:12px;padding:16px 40px;
+font-family:var(--font-display);font-size:1rem;letter-spacing:3px;text-transform:uppercase;
+color:var(--darker);background:linear-gradient(135deg,var(--cyan),var(--purple));
+border:none;cursor:pointer;text-decoration:none;position:relative;overflow:hidden;
+clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));
+opacity:0;animation:fadeUp 0.8s 0.9s forwards;transition:transform 0.3s,box-shadow 0.3s;font-weight:700}
+.hero-cta:hover{transform:translateY(-2px);box-shadow:0 8px 40px rgba(0,240,255,0.3)}
+.hero-cta .arrow{transition:transform 0.3s}
+.hero-cta:hover .arrow{transform:translateX(4px)}
+.hero-scroll{position:absolute;bottom:40px;font-family:var(--font-mono);font-size:0.75rem;letter-spacing:4px;color:rgba(200,214,229,0.2);
+display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;animation:fadeUp 0.8s 1.2s forwards}
+.hero-scroll .line{width:1px;height:40px;background:linear-gradient(180deg,var(--cyan),transparent);animation:scroll-pulse 2s infinite}
+@keyframes scroll-pulse{0%{opacity:0;transform:scaleY(0);transform-origin:top}50%{opacity:1;transform:scaleY(1)}100%{opacity:0;transform:scaleY(0);transform-origin:bottom}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+
+/* SECTIONS */
+section{position:relative;z-index:10;padding:120px 40px}
+.section-header{text-align:center;margin-bottom:80px}
+.section-tag{font-family:var(--font-mono);font-size:0.8rem;letter-spacing:6px;text-transform:uppercase;color:var(--purple);margin-bottom:12px}
+.section-title{font-family:var(--font-display);font-size:clamp(2rem,5vw,3.2rem);font-weight:700;letter-spacing:4px;
+background:linear-gradient(135deg,#fff,var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.section-line{width:60px;height:2px;background:linear-gradient(90deg,var(--cyan),var(--purple));margin:20px auto 0}
+
+/* CONCEPT CARDS */
+.concepts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;max-width:1200px;margin:0 auto}
+.concept-card{background:var(--panel);border:1px solid rgba(0,240,255,0.08);padding:36px;position:relative;overflow:hidden;
+cursor:pointer;transition:all 0.4s;
+clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,20px 100%,0 calc(100% - 20px))}
+.concept-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0;transition:opacity 0.4s}
+.concept-card:hover::before{opacity:1}
+.concept-card:hover{border-color:rgba(0,240,255,0.2);transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,0.4)}
+.concept-card .card-icon{width:48px;height:48px;border:1px solid rgba(0,240,255,0.2);display:flex;align-items:center;justify-content:center;
+font-family:var(--font-display);font-size:0.85rem;color:var(--cyan);margin-bottom:20px;
+background:rgba(0,240,255,0.03);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.concept-card h3{font-family:var(--font-display);font-size:1.15rem;letter-spacing:3px;color:#fff;margin-bottom:12px}
+.concept-card p{font-size:1.1rem;color:rgba(200,214,229,0.5);line-height:1.7;font-weight:300}
+.concept-card .learn-more{font-family:var(--font-mono);font-size:0.8rem;letter-spacing:2px;color:var(--cyan);margin-top:16px;display:inline-block;opacity:0;transform:translateY(8px);transition:all 0.3s}
+.concept-card:hover .learn-more{opacity:1;transform:translateY(0)}
+
+/* DETAIL PANEL (popup) */
+.detail-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:200;background:rgba(3,4,6,0.9);backdrop-filter:blur(8px);
+display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.4s}
+.detail-overlay.active{opacity:1;pointer-events:all}
+.detail-panel{background:var(--panel);border:1px solid rgba(0,240,255,0.15);max-width:700px;width:90%;max-height:80vh;overflow-y:auto;
+padding:48px;position:relative;transform:translateY(20px) scale(0.98);transition:transform 0.4s;
+clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,24px 100%,0 calc(100% - 24px))}
+.detail-overlay.active .detail-panel{transform:translateY(0) scale(1)}
+.detail-close{position:absolute;top:16px;right:24px;background:none;border:1px solid rgba(0,240,255,0.2);
+color:var(--cyan);font-family:var(--font-mono);font-size:0.85rem;padding:6px 12px;cursor:pointer;letter-spacing:2px;transition:all 0.3s}
+.detail-close:hover{background:rgba(0,240,255,0.1);border-color:var(--cyan)}
+.detail-panel h2{font-family:var(--font-display);font-size:1.8rem;letter-spacing:4px;color:var(--cyan);margin-bottom:8px}
+.detail-panel .detail-subtitle{font-family:var(--font-mono);font-size:0.8rem;letter-spacing:3px;color:var(--purple);margin-bottom:24px}
+.detail-panel p{font-size:1.15rem;color:rgba(200,214,229,0.65);line-height:1.8;margin-bottom:16px;font-weight:300}
+.detail-panel .yaml-block{background:rgba(0,0,0,0.4);border:1px solid rgba(0,240,255,0.08);padding:20px;
+font-family:var(--font-mono);font-size:0.9rem;line-height:1.9;color:rgba(200,214,229,0.7);overflow-x:auto;margin:20px 0;
+white-space:pre;border-left:3px solid var(--cyan)}
+.yaml-block .key{color:var(--cyan)}.yaml-block .val{color:var(--magenta)}.yaml-block .comment{color:rgba(200,214,229,0.25)}
+
+/* ARCHITECTURE DIAGRAM */
+.arch-section{max-width:1100px;margin:0 auto}
+.arch-container{position:relative;width:100%;aspect-ratio:16/9;background:var(--panel);border:1px solid rgba(0,240,255,0.08);
+overflow:hidden;border-radius:2px}
+.arch-container canvas{width:100%;height:100%;cursor:pointer}
+.arch-controls{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.arch-flow-btn{font-family:var(--font-mono);font-size:0.8rem;letter-spacing:2px;padding:6px 16px;
+border:1px solid rgba(0,240,255,0.15);background:rgba(0,240,255,0.03);color:rgba(200,214,229,0.5);
+cursor:pointer;transition:all 0.3s;text-transform:uppercase}
+.arch-flow-btn:hover,.arch-flow-btn.active{border-color:var(--cyan);color:var(--cyan);background:rgba(0,240,255,0.08)}
+.arch-legend{display:flex;gap:24px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.arch-legend-item{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:0.8rem;letter-spacing:2px;color:rgba(200,214,229,0.5)}
+.arch-legend-dot{width:10px;height:10px;border-radius:2px}
+
+/* POD STATUS COLORS */
+.pod-cube.status-running{border-color:rgba(39,201,63,0.4);background:rgba(39,201,63,0.08);color:#27c93f}
+.pod-cube.status-running:hover{border-color:#27c93f;background:rgba(39,201,63,0.2);box-shadow:0 0 12px rgba(39,201,63,0.4)}
+.pod-cube.status-pending{border-color:rgba(255,189,46,0.4);background:rgba(255,189,46,0.08);color:#ffbd2e;animation:podIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275) forwards,pending-blink 1.5s ease-in-out infinite}
+.pod-cube.status-pending:hover{border-color:#ffbd2e;background:rgba(255,189,46,0.2);box-shadow:0 0 12px rgba(255,189,46,0.4)}
+@keyframes pending-blink{0%,100%{opacity:1}50%{opacity:0.4}}
+.pod-cube.status-crashloop{border-color:rgba(255,95,86,0.5);background:rgba(255,95,86,0.1);color:#ff5f56;animation:podIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275) forwards,crash-shake 0.5s ease-in-out infinite}
+.pod-cube.status-crashloop:hover{border-color:#ff5f56;background:rgba(255,95,86,0.25);box-shadow:0 0 12px rgba(255,95,86,0.5)}
+@keyframes crash-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.pod-cube.status-updating{border-color:rgba(180,74,255,0.4);background:rgba(180,74,255,0.08);color:var(--purple);animation:podIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275) forwards,update-spin 2s linear infinite}
+.pod-cube.status-updating:hover{border-color:var(--purple);background:rgba(180,74,255,0.2);box-shadow:var(--glow-purple)}
+@keyframes update-spin{0%{box-shadow:inset 0 0 0 1px rgba(180,74,255,0)}50%{box-shadow:inset 0 0 8px 1px rgba(180,74,255,0.3)}100%{box-shadow:inset 0 0 0 1px rgba(180,74,255,0)}}
+
+/* TERMINAL */
+.terminal-section{max-width:900px;margin:0 auto}
+.terminal{background:rgba(4,8,16,0.95);border:1px solid rgba(0,240,255,0.1);overflow:hidden;position:relative}
+.terminal-bar{display:flex;align-items:center;gap:8px;padding:12px 20px;
+background:rgba(0,240,255,0.03);border-bottom:1px solid rgba(0,240,255,0.08)}
+.terminal-dot{width:8px;height:8px;border-radius:50%}
+.terminal-dot.r{background:#ff5f56}.terminal-dot.y{background:#ffbd2e}.terminal-dot.g{background:#27c93f}
+.terminal-title{font-family:var(--font-mono);font-size:0.8rem;letter-spacing:3px;color:rgba(200,214,229,0.3);margin-left:12px}
+.terminal-body{padding:24px;min-height:360px;max-height:420px;overflow-y:auto;font-family:var(--font-mono);font-size:0.95rem;line-height:1.9}
+.terminal-body::-webkit-scrollbar{width:4px}
+.terminal-body::-webkit-scrollbar-thumb{background:rgba(0,240,255,0.2)}
+.term-line{margin-bottom:2px;display:flex;flex-wrap:wrap}
+.term-prompt{color:var(--cyan);margin-right:8px;white-space:nowrap}
+.term-cmd{color:#fff}
+.term-output{color:rgba(200,214,229,0.5);display:block;padding-left:8px}
+.term-success{color:#27c93f}.term-warn{color:#ffbd2e}.term-error{color:#ff5f56}
+.term-input-line{display:flex;align-items:center;margin-top:8px}
+.term-input{background:none;border:none;color:#fff;font-family:var(--font-mono);font-size:0.95rem;outline:none;flex:1;caret-color:var(--cyan)}
+.term-cursor{display:inline-block;width:8px;height:16px;background:var(--cyan);animation:blink 1s step-end infinite;vertical-align:middle}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.cmd-suggestions{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+.cmd-chip{font-family:var(--font-mono);font-size:0.8rem;padding:8px 16px;border:1px solid rgba(0,240,255,0.15);
+color:rgba(200,214,229,0.5);background:rgba(0,240,255,0.03);cursor:pointer;transition:all 0.3s;letter-spacing:1px}
+.cmd-chip:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(0,240,255,0.08)}
+
+/* CLUSTER SIM */
+.sim-section{max-width:1000px;margin:0 auto}
+.sim-controls{display:flex;align-items:center;justify-content:center;gap:24px;margin-bottom:40px;flex-wrap:wrap}
+.sim-btn{font-family:var(--font-display);font-size:0.85rem;letter-spacing:3px;padding:12px 28px;
+border:1px solid rgba(0,240,255,0.2);background:rgba(0,240,255,0.03);color:var(--cyan);cursor:pointer;transition:all 0.3s;text-transform:uppercase}
+.sim-btn:hover{background:rgba(0,240,255,0.1);border-color:var(--cyan);box-shadow:var(--glow-cyan)}
+.sim-btn.danger{border-color:rgba(255,45,149,0.2);color:var(--magenta)}
+.sim-btn.danger:hover{background:rgba(255,45,149,0.1);border-color:var(--magenta);box-shadow:var(--glow-magenta)}
+.sim-info{font-family:var(--font-mono);font-size:0.9rem;color:rgba(200,214,229,0.4);letter-spacing:2px}
+.sim-info span{color:var(--cyan);font-weight:700}
+.cluster-vis{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}
+.node-box{background:var(--panel);border:1px solid rgba(0,240,255,0.08);padding:20px;position:relative;
+transition:border-color 0.3s}
+.node-box.active{border-color:rgba(0,240,255,0.2)}
+.node-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;
+padding-bottom:12px;border-bottom:1px solid rgba(0,240,255,0.06)}
+.node-name{font-family:var(--font-display);font-size:0.8rem;letter-spacing:2px;color:rgba(200,214,229,0.7)}
+.node-status{font-family:var(--font-mono);font-size:0.7rem;letter-spacing:2px;color:#27c93f}
+.pods-container{display:flex;flex-wrap:wrap;gap:6px;min-height:40px}
+.pod-cube{width:32px;height:32px;border:1px solid rgba(0,240,255,0.2);background:rgba(0,240,255,0.06);
+display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:0.6rem;color:var(--cyan);
+animation:podIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275) forwards;transition:all 0.3s;cursor:pointer;position:relative}
+.pod-cube:hover{background:rgba(0,240,255,0.15);border-color:var(--cyan);box-shadow:var(--glow-cyan);transform:scale(1.1)}
+.pod-cube.removing{animation:podOut 0.3s forwards}
+.pod-cube .pod-tooltip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+background:rgba(4,8,16,0.95);border:1px solid rgba(0,240,255,0.2);padding:8px 12px;white-space:nowrap;
+font-size:0.7rem;color:var(--cyan);opacity:0;pointer-events:none;transition:opacity 0.2s;z-index:10}
+.pod-cube:hover .pod-tooltip{opacity:1}
+@keyframes podIn{from{opacity:0;transform:scale(0) rotate(45deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes podOut{to{opacity:0;transform:scale(0) rotate(-45deg)}}
+.node-metrics{display:flex;gap:16px;margin-top:16px;padding-top:12px;border-top:1px solid rgba(0,240,255,0.06)}
+.metric{flex:1}
+.metric-label{font-family:var(--font-mono);font-size:0.65rem;letter-spacing:2px;color:rgba(200,214,229,0.3);margin-bottom:4px}
+.metric-bar{height:3px;background:rgba(0,240,255,0.1);overflow:hidden;border-radius:1px}
+.metric-fill{height:100%;background:var(--cyan);transition:width 0.6s;border-radius:1px}
+.metric-fill.warn{background:var(--magenta)}
+
+/* CHAOS MODE */
+.sim-btn.chaos{border-color:rgba(255,90,0,0.3);color:#ff5a00}
+.sim-btn.chaos:hover{background:rgba(255,90,0,0.1);border-color:#ff5a00;box-shadow:0 0 20px rgba(255,90,0,0.4)}
+.sim-btn.chaos.active{background:rgba(255,90,0,0.15);border-color:#ff5a00;color:#ff5a00;animation:chaos-pulse 1.5s infinite}
+@keyframes chaos-pulse{0%,100%{box-shadow:0 0 8px rgba(255,90,0,0.2)}50%{box-shadow:0 0 24px rgba(255,90,0,0.6)}}
+.pod-cube.crashing{border-color:#ff5f56 !important;background:rgba(255,95,86,0.2) !important;color:#ff5f56 !important;animation:pod-crash 0.3s ease-in-out}
+.pod-cube.healing{border-color:#27c93f !important;background:rgba(39,201,63,0.15) !important;color:#27c93f !important;animation:pod-heal 0.5s ease-out}
+@keyframes pod-crash{0%{transform:scale(1)}25%{transform:scale(1.3) rotate(10deg)}50%{transform:scale(0.8) rotate(-5deg)}75%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes pod-heal{0%{transform:scale(0);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+
+/* EVENT LOG */
+.event-log{margin-top:24px;background:rgba(4,8,16,0.9);border:1px solid rgba(0,240,255,0.08);max-height:0;overflow:hidden;transition:max-height 0.5s ease}
+.event-log.open{max-height:220px}
+.event-log-header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;
+border-bottom:1px solid rgba(0,240,255,0.06);cursor:pointer}
+.event-log-header span{font-family:var(--font-display);font-size:0.8rem;letter-spacing:3px;color:rgba(200,214,229,0.5)}
+.event-log-toggle{font-family:var(--font-mono);font-size:0.75rem;color:var(--cyan);background:none;border:none;cursor:pointer;letter-spacing:2px}
+.event-log-body{padding:8px 16px;max-height:170px;overflow-y:auto;font-family:var(--font-mono);font-size:0.8rem;line-height:1.8}
+.event-log-body::-webkit-scrollbar{width:3px}
+.event-log-body::-webkit-scrollbar-thumb{background:rgba(0,240,255,0.15)}
+.event-entry{display:flex;gap:12px;opacity:0;animation:eventIn 0.3s forwards}
+@keyframes eventIn{to{opacity:1}}
+.event-time{color:rgba(200,214,229,0.25);white-space:nowrap;min-width:70px}
+.event-type{min-width:60px;letter-spacing:1px}
+.event-type.kill{color:#ff5f56}.event-type.heal{color:#27c93f}.event-type.warn{color:#ffbd2e}.event-type.info{color:var(--cyan)}
+.event-msg{color:rgba(200,214,229,0.5)}
+
+/* LEARNING PATH */
+.path-section{max-width:800px;margin:0 auto}
+.path-timeline{position:relative;padding-left:40px}
+.path-timeline::before{content:'';position:absolute;left:15px;top:0;bottom:0;width:1px;
+background:linear-gradient(180deg,var(--cyan),var(--purple),var(--magenta));opacity:0.3}
+.path-step{position:relative;margin-bottom:48px;opacity:0;transform:translateX(-20px);transition:all 0.6s}
+.path-step.visible{opacity:1;transform:translateX(0)}
+.path-dot{position:absolute;left:-33px;top:4px;width:14px;height:14px;border:2px solid var(--cyan);background:var(--darker);
+display:flex;align-items:center;justify-content:center;transition:all 0.3s}
+.path-step.visible .path-dot{box-shadow:var(--glow-cyan)}
+.path-dot::after{content:'';width:4px;height:4px;background:var(--cyan)}
+.path-step h3{font-family:var(--font-display);font-size:1.1rem;letter-spacing:3px;color:#fff;margin-bottom:8px}
+.path-step .step-num{font-family:var(--font-mono);font-size:0.75rem;letter-spacing:3px;color:var(--purple);margin-bottom:4px}
+.path-step p{font-size:1.1rem;color:rgba(200,214,229,0.5);line-height:1.7;font-weight:300}
+.path-step .key-insight{margin-top:12px;padding:12px 16px;border-left:2px solid var(--purple);
+background:rgba(180,74,255,0.03);font-family:var(--font-mono);font-size:0.85rem;color:rgba(200,214,229,0.5);line-height:1.7}
+
+/* FOOTER */
+footer{position:relative;z-index:10;padding:60px 40px;text-align:center;border-top:1px solid rgba(0,240,255,0.06)}
+footer p{font-family:var(--font-mono);font-size:0.8rem;letter-spacing:4px;color:rgba(200,214,229,0.2)}
+footer .footer-logo{font-family:var(--font-display);font-size:1.3rem;letter-spacing:6px;
+background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+margin-bottom:12px;font-weight:700}
+
+/* COMPARISONS */
+.compare-section{max-width:1000px;margin:0 auto}
+.compare-tabs{display:flex;gap:8px;justify-content:center;margin-bottom:32px;flex-wrap:wrap}
+.compare-tab{font-family:var(--font-mono);font-size:0.8rem;padding:8px 20px;letter-spacing:2px;
+border:1px solid rgba(0,240,255,0.12);background:rgba(0,240,255,0.02);color:rgba(200,214,229,0.4);
+cursor:pointer;transition:all 0.3s;text-transform:uppercase}
+.compare-tab:hover,.compare-tab.active{border-color:var(--cyan);color:var(--cyan);background:rgba(0,240,255,0.08)}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:768px){.compare-grid{grid-template-columns:1fr}}
+.compare-card{background:var(--panel);border:1px solid rgba(0,240,255,0.08);padding:32px;position:relative}
+.compare-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.compare-card.left::before{background:linear-gradient(90deg,var(--cyan),transparent)}
+.compare-card.right::before{background:linear-gradient(90deg,var(--purple),transparent)}
+.compare-card h3{font-family:var(--font-display);font-size:1.05rem;letter-spacing:3px;margin-bottom:16px}
+.compare-card.left h3{color:var(--cyan)}
+.compare-card.right h3{color:var(--purple)}
+.compare-card ul{list-style:none;padding:0}
+.compare-card li{font-family:var(--font-body);font-size:1rem;color:rgba(200,214,229,0.55);line-height:1.8;padding:4px 0;padding-left:16px;position:relative}
+.compare-card li::before{content:'\25B8';position:absolute;left:0;color:var(--cyan);font-size:0.7rem}
+.compare-card.right li::before{color:var(--purple)}
+.compare-vs{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;
+font-family:var(--font-display);font-size:0.85rem;letter-spacing:4px;color:rgba(200,214,229,0.2);
+background:var(--darker);padding:8px 16px;border:1px solid rgba(0,240,255,0.1)}
+
+/* TROUBLESHOOT MODE */
+.troubleshoot-toggle{display:flex;gap:12px;justify-content:center;margin-bottom:20px}
+.troubleshoot-btn{font-family:var(--font-mono);font-size:0.8rem;padding:8px 20px;letter-spacing:2px;
+border:1px solid rgba(0,240,255,0.12);background:rgba(0,240,255,0.02);color:rgba(200,214,229,0.4);
+cursor:pointer;transition:all 0.3s;text-transform:uppercase}
+.troubleshoot-btn:hover,.troubleshoot-btn.active{border-color:var(--magenta);color:var(--magenta);background:rgba(255,45,149,0.08)}
+.troubleshoot-hint{font-family:var(--font-mono);font-size:0.8rem;color:rgba(200,214,229,0.3);text-align:center;margin-top:16px;letter-spacing:1px;min-height:20px}
+.troubleshoot-hint .hint-btn{background:none;border:1px solid rgba(255,189,46,0.2);color:#ffbd2e;font-family:var(--font-mono);
+font-size:0.75rem;padding:4px 12px;cursor:pointer;margin-left:8px;letter-spacing:1px;transition:all 0.3s}
+.troubleshoot-hint .hint-btn:hover{background:rgba(255,189,46,0.08);border-color:#ffbd2e}
+
+/* SCROLL PROGRESS BAR */
+.scroll-progress{position:fixed;top:0;left:0;height:3px;z-index:200;
+background:linear-gradient(90deg,var(--cyan),var(--purple),var(--magenta));
+width:0%;transition:width 0.1s linear;box-shadow:0 0 8px rgba(0,240,255,0.5)}
+
+/* SECTION PROGRESS BADGES */
+.concept-card .card-badge{position:absolute;top:12px;right:12px;font-family:var(--font-mono);font-size:0.6rem;
+padding:3px 8px;letter-spacing:2px;border:1px solid rgba(39,201,63,0.3);color:#27c93f;
+background:rgba(39,201,63,0.06);opacity:0;transition:opacity 0.3s}
+.concept-card .card-badge.visited{opacity:1}
+.path-step .step-check{position:absolute;left:-33px;top:4px;width:14px;height:14px;
+border:2px solid #27c93f;background:#27c93f;display:none;align-items:center;justify-content:center;
+font-size:8px;color:var(--darker)}
+.path-step.completed .step-check{display:flex}
+.path-step.completed .path-dot{display:none}
+
+/* TAB COMPLETION DROPDOWN */
+.term-autocomplete{position:absolute;bottom:100%;left:0;right:0;background:rgba(4,8,16,0.98);
+border:1px solid rgba(0,240,255,0.15);border-bottom:none;max-height:180px;overflow-y:auto;display:none;z-index:10}
+.term-autocomplete.visible{display:block}
+.term-ac-item{padding:6px 24px;font-family:var(--font-mono);font-size:0.85rem;color:rgba(200,214,229,0.5);
+cursor:pointer;transition:all 0.15s}
+.term-ac-item:hover,.term-ac-item.selected{background:rgba(0,240,255,0.08);color:var(--cyan)}
+.term-ac-item .match{color:var(--cyan);font-weight:700}
+
+/* QUIZ SECTION */
+.quiz-section{max-width:800px;margin:0 auto}
+.quiz-card{background:var(--panel);border:1px solid rgba(0,240,255,0.08);padding:40px;position:relative}
+.quiz-card .quiz-num{font-family:var(--font-mono);font-size:0.75rem;letter-spacing:3px;color:var(--purple);margin-bottom:8px}
+.quiz-card h3{font-family:var(--font-display);font-size:1.1rem;letter-spacing:3px;color:#fff;margin-bottom:24px}
+.quiz-options{display:flex;flex-direction:column;gap:10px}
+.quiz-option{font-family:var(--font-body);font-size:1.05rem;padding:14px 20px;border:1px solid rgba(0,240,255,0.1);
+background:rgba(0,240,255,0.02);color:rgba(200,214,229,0.6);cursor:pointer;transition:all 0.3s;text-align:left}
+.quiz-option:hover{border-color:rgba(0,240,255,0.25);color:rgba(200,214,229,0.8);background:rgba(0,240,255,0.05)}
+.quiz-option.correct{border-color:#27c93f;background:rgba(39,201,63,0.1);color:#27c93f}
+.quiz-option.wrong{border-color:#ff5f56;background:rgba(255,95,86,0.08);color:#ff5f56}
+.quiz-option.disabled{pointer-events:none;opacity:0.6}
+.quiz-option.disabled.correct{opacity:1}
+.quiz-explain{margin-top:20px;padding:16px;border-left:3px solid var(--purple);background:rgba(180,74,255,0.03);
+font-family:var(--font-mono);font-size:0.85rem;color:rgba(200,214,229,0.5);line-height:1.7;display:none}
+.quiz-explain.visible{display:block}
+.quiz-nav{display:flex;justify-content:space-between;align-items:center;margin-top:24px}
+.quiz-nav-btn{font-family:var(--font-display);font-size:0.8rem;letter-spacing:3px;padding:10px 24px;
+border:1px solid rgba(0,240,255,0.2);background:rgba(0,240,255,0.03);color:var(--cyan);cursor:pointer;
+transition:all 0.3s;text-transform:uppercase}
+.quiz-nav-btn:hover{background:rgba(0,240,255,0.1);border-color:var(--cyan)}
+.quiz-nav-btn:disabled{opacity:0.3;cursor:not-allowed}
+.quiz-score{font-family:var(--font-mono);font-size:0.9rem;color:rgba(200,214,229,0.4);letter-spacing:2px}
+.quiz-score span{color:var(--cyan);font-weight:700}
+
+/* MOBILE HAMBURGER */
+.nav-hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px;z-index:101}
+.nav-hamburger span{width:22px;height:2px;background:var(--cyan);transition:all 0.3s}
+.nav-hamburger.open span:nth-child(1){transform:rotate(45deg) translate(4px,4px)}
+.nav-hamburger.open span:nth-child(2){opacity:0}
+.nav-hamburger.open span:nth-child(3){transform:rotate(-45deg) translate(5px,-5px)}
+@media(max-width:768px){
+  .nav-hamburger{display:flex}
+  .nav-links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;
+  background:rgba(3,4,6,0.97);backdrop-filter:blur(12px);padding:20px 40px;gap:16px;
+  border-bottom:1px solid rgba(0,240,255,0.08)}
+  .nav-links.mobile-open{display:flex}
+}
+
+/* SCROLL REVEAL */
+.reveal{opacity:0;transform:translateY(40px);transition:all 0.8s cubic-bezier(0.25,0.46,0.45,0.94)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  nav{padding:12px 20px}
+  section{padding:80px 20px}
+  .hero h1{letter-spacing:4px}
+  .concepts-grid{grid-template-columns:1fr}
+  .cluster-vis{grid-template-columns:1fr}
+  .sim-controls{flex-direction:column}
+  .compare-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="scroll-progress" id="scrollProgress"></div>
+<canvas id="bgCanvas"></canvas>
+<div class="grid-overlay"></div>
+<div class="scan-line"></div>
+
+<nav>
+  <div class="nav-logo">K8S NEXUS<span>Command Academy</span></div>
+  <div class="nav-hamburger" id="navHamburger" onclick="toggleMobileNav()"><span></span><span></span><span></span></div>
+  <ul class="nav-links" id="navLinksList">
+    <li><a href="#concepts">Concepts</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#terminal">Terminal</a></li>
+    <li><a href="#compare">Compare</a></li>
+    <li><a href="#simulator">Simulator</a></li>
+    <li><a href="#path">Path</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ul>
+  <div class="nav-status"><div class="status-dot"></div>CLUSTER ONLINE</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-badge">// INTERACTIVE KUBERNETES TRAINING ENVIRONMENT</div>
+  <h1><span class="line1">KUBERNETES</span><span class="line2">COMMAND ACADEMY</span></h1>
+  <p class="hero-sub">Master container orchestration through interactive simulations, live cluster visualizations, and hands-on terminal exercises.</p>
+  <a href="#concepts" class="hero-cta">INITIALIZE TRAINING <span class="arrow">&#9654;</span></a>
+  <div class="hero-scroll">SCROLL<div class="line"></div></div>
+</section>
+
+<!-- CONCEPTS -->
+<section id="concepts">
+  <div class="section-header reveal">
+    <div class="section-tag">// 01 &mdash; Core Primitives</div>
+    <h2 class="section-title">KUBERNETES OBJECTS</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="concepts-grid" id="conceptsGrid"></div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <div class="section-header reveal">
+    <div class="section-tag">// 02 &mdash; System Architecture</div>
+    <h2 class="section-title">CLUSTER TOPOLOGY</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="arch-section reveal">
+    <div class="arch-container"><canvas id="archCanvas"></canvas></div>
+    <div class="arch-controls">
+      <button class="arch-flow-btn" onclick="archSetFlow('none',this)">TOPOLOGY</button>
+      <button class="arch-flow-btn" onclick="archSetFlow('request',this)">REQUEST FLOW</button>
+      <button class="arch-flow-btn" onclick="archSetFlow('deploy',this)">DEPLOY FLOW</button>
+      <button class="arch-flow-btn" onclick="archSetFlow('schedule',this)">SCHEDULING</button>
+    </div>
+    <div class="arch-legend">
+      <div class="arch-legend-item"><div class="arch-legend-dot" style="background:var(--cyan)"></div>CONTROL PLANE</div>
+      <div class="arch-legend-item"><div class="arch-legend-dot" style="background:var(--purple)"></div>WORKER NODES</div>
+      <div class="arch-legend-item"><div class="arch-legend-dot" style="background:var(--magenta)"></div>PODS</div>
+      <div class="arch-legend-item"><div class="arch-legend-dot" style="background:#27c93f"></div>SERVICES</div>
+      <div class="arch-legend-item"><div class="arch-legend-dot" style="background:#ff5a00"></div>REQUEST FLOW</div>
+    </div>
+  </div>
+</section>
+
+<!-- TERMINAL -->
+<section id="terminal">
+  <div class="section-header reveal">
+    <div class="section-tag">// 03 &mdash; Command Interface</div>
+    <h2 class="section-title">KUBECTL TERMINAL</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="terminal-section reveal">
+    <div class="troubleshoot-toggle">
+      <button class="troubleshoot-btn" id="modeNormal" onclick="setTermMode('normal',this)">NORMAL MODE</button>
+      <button class="troubleshoot-btn" id="modeTroubleshoot" onclick="setTermMode('troubleshoot',this)">TROUBLESHOOT MODE</button>
+    </div>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="terminal-dot r"></div><div class="terminal-dot y"></div><div class="terminal-dot g"></div>
+        <span class="terminal-title" id="termTitle">kubectl &mdash; cluster-nexus</span>
+      </div>
+      <div class="terminal-body" id="terminalBody">
+        <div class="term-line"><span class="term-output">Welcome to K8S Nexus Terminal. Type a kubectl command or click a suggestion below.</span></div>
+      </div>
+      <div style="padding:0 24px 16px;border-top:1px solid rgba(0,240,255,0.06);position:relative">
+        <div class="term-autocomplete" id="termAutocomplete"></div>
+        <div class="term-input-line">
+          <span class="term-prompt" id="termPrompt">k8s@nexus:~$</span>
+          <input class="term-input" id="termInput" placeholder="Enter kubectl command..." autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+    </div>
+    <div class="troubleshoot-hint" id="troubleshootHint"></div>
+    <div class="cmd-suggestions" id="cmdSuggestions"></div>
+    <div style="font-family:var(--font-mono);font-size:0.7rem;color:rgba(200,214,229,0.2);margin-top:12px;letter-spacing:1px;text-align:center">\u2191\u2193 History &nbsp;\u2502&nbsp; TAB Autocomplete</div>
+  </div>
+</section>
+
+<!-- COMPARISONS -->
+<section id="compare">
+  <div class="section-header reveal">
+    <div class="section-tag">// 04 &mdash; Side-by-Side</div>
+    <h2 class="section-title">COMPARE RESOURCES</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="compare-section reveal">
+    <div class="compare-tabs" id="compareTabs"></div>
+    <div style="position:relative">
+      <div class="compare-grid" id="compareGrid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CLUSTER SIMULATOR -->
+<section id="simulator">
+  <div class="section-header reveal">
+    <div class="section-tag">// 05 &mdash; Live Simulation</div>
+    <h2 class="section-title">CLUSTER SIMULATOR</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="sim-section reveal">
+    <div class="sim-controls">
+      <button class="sim-btn" onclick="simScale(1)">+ SCALE UP</button>
+      <button class="sim-btn danger" onclick="simScale(-1)">- SCALE DOWN</button>
+      <button class="sim-btn" onclick="simAddNode()">+ ADD NODE</button>
+      <button class="sim-btn" onclick="simRollingUpdate()">ROLLING UPDATE</button>
+      <button class="sim-btn chaos" id="chaosBtn" onclick="toggleChaos()">CHAOS MODE</button>
+      <div class="sim-info">REPLICAS: <span id="replicaCount">3</span> &nbsp;|&nbsp; NODES: <span id="nodeCount">2</span></div>
+    </div>
+    <div class="cluster-vis" id="clusterVis"></div>
+    <div class="event-log open" id="eventLog">
+      <div class="event-log-header" onclick="toggleEventLog()">
+        <span>CLUSTER EVENTS</span>
+        <button class="event-log-toggle" id="eventLogToggle">[ HIDE ]</button>
+      </div>
+      <div class="event-log-body" id="eventLogBody"></div>
+    </div>
+  </div>
+</section>
+
+<!-- LEARNING PATH -->
+<section id="path">
+  <div class="section-header reveal">
+    <div class="section-tag">// 06 &mdash; Training Sequence</div>
+    <h2 class="section-title">LEARNING PATH</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="path-section">
+    <div class="path-timeline" id="pathTimeline"></div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-header reveal">
+    <div class="section-tag">// 07 &mdash; Knowledge Check</div>
+    <h2 class="section-title">CHALLENGE MODE</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="quiz-section reveal">
+    <div class="quiz-card" id="quizCard"></div>
+    <div class="quiz-nav">
+      <button class="quiz-nav-btn" id="quizPrev" onclick="quizNav(-1)" disabled>&laquo; PREV</button>
+      <div class="quiz-score">SCORE: <span id="quizScoreDisplay">0</span> / <span id="quizTotalDisplay">0</span></div>
+      <button class="quiz-nav-btn" id="quizNext" onclick="quizNav(1)">NEXT &raquo;</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">K8S NEXUS</div>
+  <p>CONTAINER ORCHESTRATION TRAINING SYSTEM &mdash; v2.0.0</p>
+</footer>
+
+<!-- DETAIL OVERLAY -->
+<div class="detail-overlay" id="detailOverlay">
+  <div class="detail-panel" id="detailPanel"></div>
+</div>
+
+<script>
+// ============ PARTICLE BACKGROUND ============
+(function(){
+  const c=document.getElementById('bgCanvas'),ctx=c.getContext('2d');
+  let w,h,particles=[];
+  function resize(){w=c.width=window.innerWidth;h=c.height=window.innerHeight}
+  window.addEventListener('resize',resize);resize();
+  class P{
+    constructor(){this.reset()}
+    reset(){this.x=Math.random()*w;this.y=Math.random()*h;this.vx=(Math.random()-0.5)*0.3;this.vy=(Math.random()-0.5)*0.3;
+    this.r=Math.random()*1.5+0.5;this.a=Math.random()*0.3+0.05;this.color=Math.random()>0.7?'0,240,255':'180,74,255'}
+    update(){this.x+=this.vx;this.y+=this.vy;if(this.x<0||this.x>w||this.y<0||this.y>h)this.reset()}
+    draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=`rgba(${this.color},${this.a})`;ctx.fill()}
+  }
+  for(let i=0;i<120;i++)particles.push(new P());
+  function drawLines(){
+    for(let i=0;i<particles.length;i++){
+      for(let j=i+1;j<particles.length;j++){
+        const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y,d=Math.sqrt(dx*dx+dy*dy);
+        if(d<150){ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);
+        ctx.strokeStyle=`rgba(0,240,255,${0.03*(1-d/150)})`;ctx.stroke()}
+      }
+    }
+  }
+  function loop(){ctx.clearRect(0,0,w,h);particles.forEach(p=>{p.update();p.draw()});drawLines();requestAnimationFrame(loop)}
+  loop();
+})();
+
+// ============ CONCEPT DATA ============
+const concepts=[
+  {id:'pod',icon:'POD',title:'PODS',short:'The smallest deployable unit. A Pod wraps one or more containers with shared storage and network.',
+   detail:'A Pod is the atomic unit in Kubernetes. It encapsulates one or more containers that share the same network namespace (localhost), storage volumes, and lifecycle. Pods are ephemeral\u2014they can be created, destroyed, and replaced at any time.',
+   yaml:`<span class="comment"># pod.yaml</span>
+<span class="key">apiVersion:</span> <span class="val">v1</span>
+<span class="key">kind:</span> <span class="val">Pod</span>
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="val">nginx-pod</span>
+  <span class="key">labels:</span>
+    <span class="key">app:</span> <span class="val">web</span>
+<span class="key">spec:</span>
+  <span class="key">containers:</span>
+  - <span class="key">name:</span> <span class="val">nginx</span>
+    <span class="key">image:</span> <span class="val">nginx:1.25</span>
+    <span class="key">ports:</span>
+    - <span class="key">containerPort:</span> <span class="val">80</span>`},
+  {id:'deploy',icon:'DEP',title:'DEPLOYMENTS',short:'Declarative updates for Pods. Manages ReplicaSets and enables rolling updates, rollbacks, and scaling.',
+   detail:'Deployments manage the lifecycle of Pods through ReplicaSets. They let you declare the desired state (how many replicas, which image version) and the controller ensures reality matches. Rolling updates let you change versions with zero downtime.',
+   yaml:`<span class="comment"># deployment.yaml</span>
+<span class="key">apiVersion:</span> <span class="val">apps/v1</span>
+<span class="key">kind:</span> <span class="val">Deployment</span>
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="val">web-app</span>
+<span class="key">spec:</span>
+  <span class="key">replicas:</span> <span class="val">3</span>
+  <span class="key">strategy:</span>
+    <span class="key">type:</span> <span class="val">RollingUpdate</span>
+  <span class="key">selector:</span>
+    <span class="key">matchLabels:</span>
+      <span class="key">app:</span> <span class="val">web</span>
+  <span class="key">template:</span>
+    <span class="key">spec:</span>
+      <span class="key">containers:</span>
+      - <span class="key">name:</span> <span class="val">app</span>
+        <span class="key">image:</span> <span class="val">myapp:2.0</span>`},
+  {id:'svc',icon:'SVC',title:'SERVICES',short:'Stable network endpoint for a set of Pods. Provides load-balancing and service discovery via DNS.',
+   detail:'Since Pods are ephemeral and get new IPs each time, Services provide a stable virtual IP and DNS name. They select Pods by labels and load-balance traffic across them. Types include ClusterIP (internal), NodePort (external via node), and LoadBalancer (cloud LB).',
+   yaml:`<span class="comment"># service.yaml</span>
+<span class="key">apiVersion:</span> <span class="val">v1</span>
+<span class="key">kind:</span> <span class="val">Service</span>
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="val">web-service</span>
+<span class="key">spec:</span>
+  <span class="key">type:</span> <span class="val">ClusterIP</span>
+  <span class="key">selector:</span>
+    <span class="key">app:</span> <span class="val">web</span>
+  <span class="key">ports:</span>
+  - <span class="key">port:</span> <span class="val">80</span>
+    <span class="key">targetPort:</span> <span class="val">8080</span>`},
+  {id:'ing',icon:'ING',title:'INGRESS',short:'HTTP/S routing from outside the cluster to internal Services. Manages virtual hosts and TLS termination.',
+   detail:'Ingress exposes HTTP and HTTPS routes from outside the cluster to Services within. An Ingress controller (like NGINX or Traefik) watches Ingress resources and configures the actual routing, SSL termination, and path-based or host-based rules.',
+   yaml:`<span class="comment"># ingress.yaml</span>
+<span class="key">apiVersion:</span> <span class="val">networking.k8s.io/v1</span>
+<span class="key">kind:</span> <span class="val">Ingress</span>
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="val">web-ingress</span>
+<span class="key">spec:</span>
+  <span class="key">rules:</span>
+  - <span class="key">host:</span> <span class="val">app.example.com</span>
+    <span class="key">http:</span>
+      <span class="key">paths:</span>
+      - <span class="key">path:</span> <span class="val">/</span>
+        <span class="key">pathType:</span> <span class="val">Prefix</span>
+        <span class="key">backend:</span>
+          <span class="key">service:</span>
+            <span class="key">name:</span> <span class="val">web-service</span>
+            <span class="key">port:</span>
+              <span class="key">number:</span> <span class="val">80</span>`},
+  {id:'cm',icon:'CFG',title:'CONFIGMAPS',short:'Decouple configuration from container images. Store non-sensitive key-value pairs or config files.',
+   detail:'ConfigMaps let you inject configuration data into Pods as environment variables, command-line arguments, or mounted files\u2014without rebuilding the image. This separates config from code, following the 12-factor app principles.',
+   yaml:`<span class="comment"># configmap.yaml</span>
+<span class="key">apiVersion:</span> <span class="val">v1</span>
+<span class="key">kind:</span> <span class="val">ConfigMap</span>
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="val">app-config</span>
+<span class="key">data:</span>
+  <span class="key">DATABASE_HOST:</span> <span class="val">db.internal</span>
+  <span class="key">LOG_LEVEL:</span> <span class="val">info</span>
+  <span class="key">app.conf:</span> <span class="val">|</span>
+    <span class="val">server.port=8080</span>
+    <span class="val">cache.ttl=300</span>`},
+  {id:'vol',icon:'VOL',title:'VOLUMES',short:'Persistent and ephemeral storage for Pods. Decouple data lifecycle from container lifecycle.',
+   detail:'Volumes in Kubernetes provide storage that outlives individual containers. PersistentVolumes (PVs) and PersistentVolumeClaims (PVCs) abstract the storage provisioning. This lets stateful apps like databases survive Pod restarts.',
+   yaml:`<span class="comment"># pvc.yaml</span>
+<span class="key">apiVersion:</span> <span class="val">v1</span>
+<span class="key">kind:</span> <span class="val">PersistentVolumeClaim</span>
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="val">data-pvc</span>
+<span class="key">spec:</span>
+  <span class="key">accessModes:</span>
+  - <span class="val">ReadWriteOnce</span>
+  <span class="key">resources:</span>
+    <span class="key">requests:</span>
+      <span class="key">storage:</span> <span class="val">10Gi</span>
+  <span class="key">storageClassName:</span> <span class="val">fast-ssd</span>`},
+  {id:'ns',icon:'NS',title:'NAMESPACES',short:'Virtual clusters within a physical cluster. Isolate resources, teams, and environments logically.',
+   detail:'Namespaces partition a cluster into isolated virtual clusters. They provide scope for names, resource quotas, and access control. Common patterns: one namespace per environment (dev/staging/prod) or per team.',
+   yaml:`<span class="comment"># namespace.yaml</span>
+<span class="key">apiVersion:</span> <span class="val">v1</span>
+<span class="key">kind:</span> <span class="val">Namespace</span>
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="val">production</span>
+  <span class="key">labels:</span>
+    <span class="key">env:</span> <span class="val">prod</span>
+    <span class="key">team:</span> <span class="val">platform</span>
+
+<span class="comment"># Then deploy into it:</span>
+<span class="comment"># kubectl apply -f app.yaml -n production</span>`},
+  {id:'sts',icon:'STS',title:'STATEFULSETS',short:'Manages stateful applications with stable network identities, ordered deployment, and persistent storage per replica.',
+   detail:'StatefulSets are like Deployments but for stateful workloads (databases, message queues). Each Pod gets a stable hostname (e.g. mysql-0, mysql-1), a persistent volume that follows it, and ordered startup/shutdown. Pods are created sequentially, not all at once.',
+   yaml:`<span class="comment"># statefulset.yaml</span>
+<span class="key">apiVersion:</span> <span class="val">apps/v1</span>
+<span class="key">kind:</span> <span class="val">StatefulSet</span>
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="val">mysql</span>
+<span class="key">spec:</span>
+  <span class="key">serviceName:</span> <span class="val">mysql-headless</span>
+  <span class="key">replicas:</span> <span class="val">3</span>
+  <span class="key">selector:</span>
+    <span class="key">matchLabels:</span>
+      <span class="key">app:</span> <span class="val">mysql</span>
+  <span class="key">template:</span>
+    <span class="key">spec:</span>
+      <span class="key">containers:</span>
+      - <span class="key">name:</span> <span class="val">mysql</span>
+        <span class="key">image:</span> <span class="val">mysql:8.0</span>
+  <span class="key">volumeClaimTemplates:</span>
+  - <span class="key">metadata:</span>
+      <span class="key">name:</span> <span class="val">data</span>
+    <span class="key">spec:</span>
+      <span class="key">accessModes:</span> [<span class="val">ReadWriteOnce</span>]
+      <span class="key">resources:</span>
+        <span class="key">requests:</span>
+          <span class="key">storage:</span> <span class="val">50Gi</span>`},
+  {id:'ds',icon:'DS',title:'DAEMONSETS',short:'Ensures a copy of a Pod runs on every node (or a subset). Ideal for logging, monitoring, and networking agents.',
+   detail:'DaemonSets guarantee that every node in the cluster (or those matching a selector) runs exactly one copy of a Pod. When new nodes join, the DaemonSet automatically deploys there. Common uses: log collectors (Fluentd), monitoring agents (Datadog), network plugins (Calico).',
+   yaml:`<span class="comment"># daemonset.yaml</span>
+<span class="key">apiVersion:</span> <span class="val">apps/v1</span>
+<span class="key">kind:</span> <span class="val">DaemonSet</span>
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="val">log-collector</span>
+<span class="key">spec:</span>
+  <span class="key">selector:</span>
+    <span class="key">matchLabels:</span>
+      <span class="key">app:</span> <span class="val">fluentd</span>
+  <span class="key">template:</span>
+    <span class="key">spec:</span>
+      <span class="key">containers:</span>
+      - <span class="key">name:</span> <span class="val">fluentd</span>
+        <span class="key">image:</span> <span class="val">fluentd:v1.16</span>
+        <span class="key">volumeMounts:</span>
+        - <span class="key">name:</span> <span class="val">varlog</span>
+          <span class="key">mountPath:</span> <span class="val">/var/log</span>
+      <span class="key">volumes:</span>
+      - <span class="key">name:</span> <span class="val">varlog</span>
+        <span class="key">hostPath:</span>
+          <span class="key">path:</span> <span class="val">/var/log</span>`},
+  {id:'job',icon:'JOB',title:'JOBS & CRONJOBS',short:'Run tasks to completion. Jobs for one-off tasks, CronJobs for scheduled recurring work like backups and reports.',
+   detail:'A Job creates Pods that run to completion (exit 0) rather than running forever. It can run tasks in parallel and retry on failure. CronJobs wrap Jobs with a cron schedule\u2014ideal for nightly backups, report generation, or periodic cleanup tasks.',
+   yaml:`<span class="comment"># cronjob.yaml</span>
+<span class="key">apiVersion:</span> <span class="val">batch/v1</span>
+<span class="key">kind:</span> <span class="val">CronJob</span>
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="val">db-backup</span>
+<span class="key">spec:</span>
+  <span class="key">schedule:</span> <span class="val">"0 2 * * *"</span>
+  <span class="key">jobTemplate:</span>
+    <span class="key">spec:</span>
+      <span class="key">template:</span>
+        <span class="key">spec:</span>
+          <span class="key">containers:</span>
+          - <span class="key">name:</span> <span class="val">backup</span>
+            <span class="key">image:</span> <span class="val">postgres:16</span>
+            <span class="key">command:</span> [<span class="val">"pg_dump"</span>]
+          <span class="key">restartPolicy:</span> <span class="val">OnFailure</span>`},
+  {id:'rbac',icon:'SEC',title:'RBAC & SECURITY',short:'Control who can do what in your cluster. Roles, ClusterRoles, and bindings enforce least-privilege access.',
+   detail:'Role-Based Access Control (RBAC) lets you define fine-grained permissions. A Role defines what actions (verbs) are allowed on which resources within a namespace. A ClusterRole applies cluster-wide. RoleBindings and ClusterRoleBindings attach these roles to users, groups, or service accounts.',
+   yaml:`<span class="comment"># rbac.yaml</span>
+<span class="key">apiVersion:</span> <span class="val">rbac.authorization.k8s.io/v1</span>
+<span class="key">kind:</span> <span class="val">Role</span>
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="val">pod-reader</span>
+  <span class="key">namespace:</span> <span class="val">production</span>
+<span class="key">rules:</span>
+- <span class="key">apiGroups:</span> [<span class="val">""</span>]
+  <span class="key">resources:</span> [<span class="val">"pods"</span>, <span class="val">"pods/log"</span>]
+  <span class="key">verbs:</span> [<span class="val">"get"</span>, <span class="val">"list"</span>, <span class="val">"watch"</span>]
+---
+<span class="key">apiVersion:</span> <span class="val">rbac.authorization.k8s.io/v1</span>
+<span class="key">kind:</span> <span class="val">RoleBinding</span>
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="val">read-pods</span>
+<span class="key">subjects:</span>
+- <span class="key">kind:</span> <span class="val">User</span>
+  <span class="key">name:</span> <span class="val">developer@company.com</span>
+<span class="key">roleRef:</span>
+  <span class="key">kind:</span> <span class="val">Role</span>
+  <span class="key">name:</span> <span class="val">pod-reader</span>`},
+  {id:'helm',icon:'HLM',title:'HELM CHARTS',short:'The package manager for Kubernetes. Bundle, template, version, and share complex multi-resource deployments.',
+   detail:'Helm packages Kubernetes manifests into reusable Charts. Charts use Go templates for values injection, making deployments configurable across environments. Helm manages releases with rollback support. Think of it as apt/brew for your cluster\u2014install complex stacks with one command.',
+   yaml:`<span class="comment"># Chart.yaml</span>
+<span class="key">apiVersion:</span> <span class="val">v2</span>
+<span class="key">name:</span> <span class="val">my-webapp</span>
+<span class="key">version:</span> <span class="val">1.0.0</span>
+<span class="key">dependencies:</span>
+- <span class="key">name:</span> <span class="val">postgresql</span>
+  <span class="key">version:</span> <span class="val">12.1.0</span>
+  <span class="key">repository:</span> <span class="val">https://charts.bitnami.com</span>
+
+<span class="comment"># values.yaml</span>
+<span class="key">replicaCount:</span> <span class="val">3</span>
+<span class="key">image:</span>
+  <span class="key">repository:</span> <span class="val">myapp</span>
+  <span class="key">tag:</span> <span class="val">2.0.0</span>
+
+<span class="comment"># Install:</span>
+<span class="comment"># helm install my-release ./my-webapp</span>
+<span class="comment"># helm upgrade my-release ./my-webapp</span>`}
+];
+
+// ============ RENDER CONCEPT CARDS ============
+const cGrid=document.getElementById('conceptsGrid');
+concepts.forEach((c,i)=>{
+  const card=document.createElement('div');
+  card.className='concept-card reveal';
+  card.style.transitionDelay=`${i*0.08}s`;
+  card.innerHTML=`<div class="card-icon">${c.icon}</div><h3>${c.title}</h3><p>${c.short}</p><div class="learn-more">[ VIEW DETAILS ]</div>`;
+  card.addEventListener('click',()=>showDetail(c));
+  cGrid.appendChild(card);
+});
+
+// ============ DETAIL OVERLAY ============
+const overlay=document.getElementById('detailOverlay'),panel=document.getElementById('detailPanel');
+function showDetail(c){
+  panel.innerHTML=`<button class="detail-close" onclick="closeDetail()">ESC &times;</button>
+  <h2>${c.title}</h2><div class="detail-subtitle">// KUBERNETES ${c.id.toUpperCase()} RESOURCE</div>
+  <p>${c.detail}</p><div class="yaml-block">${c.yaml}</div>`;
+  overlay.classList.add('active');
+}
+function closeDetail(){overlay.classList.remove('active')}
+overlay.addEventListener('click',e=>{if(e.target===overlay)closeDetail()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
+
+// ============ ARCHITECTURE CANVAS ============
+let archFlowMode='none';
+function archSetFlow(mode,btn){
+  archFlowMode=mode;
+  document.querySelectorAll('.arch-flow-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+}
+// auto-select first button
+setTimeout(()=>{const b=document.querySelector('.arch-flow-btn');if(b)b.classList.add('active')},100);
+
+(function(){
+  const c=document.getElementById('archCanvas'),ctx=c.getContext('2d');
+  let w,h,mx=0,my=0,time=0;
+  function resize(){const r=c.parentElement.getBoundingClientRect();w=c.width=r.width;h=c.height=r.height}
+  window.addEventListener('resize',resize);resize();
+  c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top});
+
+  // Nodes: added USER and INGRESS
+  const nodes=[
+    {label:'API SERVER',x:0.5,y:0.2,color:'#00f0ff',r:28,type:'cp',desc:'Central hub for all\ncluster operations.\nAll components talk\nthrough this.'},
+    {label:'ETCD',x:0.28,y:0.2,color:'#00f0ff',r:22,type:'cp',desc:'Distributed key-value\nstore. The single source\nof truth for cluster state.'},
+    {label:'SCHEDULER',x:0.72,y:0.2,color:'#00f0ff',r:22,type:'cp',desc:'Assigns Pods to Nodes\nbased on resources,\naffinities, and taints.'},
+    {label:'CONTROLLER',x:0.88,y:0.2,color:'#00f0ff',r:22,type:'cp',desc:'Runs control loops:\nDeployment, ReplicaSet,\nJob controllers, etc.'},
+    {label:'NODE 1',x:0.2,y:0.56,color:'#b44aff',r:60,type:'node',desc:'Worker node running\nkubelet + kube-proxy.\nExecutes Pod workloads.'},
+    {label:'NODE 2',x:0.5,y:0.56,color:'#b44aff',r:60,type:'node',desc:'Worker node running\nkubelet + kube-proxy.\nExecutes Pod workloads.'},
+    {label:'NODE 3',x:0.8,y:0.56,color:'#b44aff',r:60,type:'node',desc:'Worker node running\nkubelet + kube-proxy.\nExecutes Pod workloads.'},
+    {label:'SVC: WEB',x:0.35,y:0.88,color:'#27c93f',r:20,type:'svc',desc:'ClusterIP Service.\nStable endpoint for\nweb frontend Pods.'},
+    {label:'SVC: API',x:0.65,y:0.88,color:'#27c93f',r:20,type:'svc',desc:'ClusterIP Service.\nStable endpoint for\nAPI backend Pods.'},
+    {label:'INGRESS',x:0.5,y:0.88,color:'#ff5a00',r:22,type:'ing',desc:'L7 load balancer.\nRoutes HTTP requests\nby host/path rules.'},
+    {label:'USER',x:0.08,y:0.88,color:'#ffffff',r:18,type:'user',desc:'External client\nsending HTTP requests\ninto the cluster.'},
+  ];
+  const pods=[
+    {node:4,ox:-20,oy:-10},{node:4,ox:15,oy:-10},{node:4,ox:-3,oy:15},
+    {node:5,ox:-20,oy:-10},{node:5,ox:15,oy:-10},{node:5,ox:-3,oy:15},{node:5,ox:15,oy:15},
+    {node:6,ox:-20,oy:-10},{node:6,ox:15,oy:-10},
+  ];
+  // base edges (topology)
+  const baseEdges=[[1,0],[0,2],[0,3],[0,4],[0,5],[0,6],[4,7],[5,7],[5,8],[6,8]];
+
+  // flow paths — each is a sequence of node indices with a color
+  const flows={
+    request:{path:[10,9,7,4],color:'#ff5a00',label:'USER \u2192 INGRESS \u2192 SERVICE \u2192 NODE \u2192 POD',particles:[]},
+    deploy:{path:[0,3,0,5],color:'#b44aff',label:'API SERVER \u2192 CONTROLLER \u2192 API SERVER \u2192 NODE',particles:[]},
+    schedule:{path:[0,2,0,4],color:'#00f0ff',label:'API SERVER \u2192 SCHEDULER \u2192 API SERVER \u2192 NODE',particles:[]},
+  };
+
+  let hovered=null;
+  function getPos(n){return{x:n.x*w,y:n.y*h}}
+
+  // flow particles
+  class FlowParticle{
+    constructor(path,color){this.path=path;this.color=color;this.t=Math.random()*(path.length-1);this.speed=0.003+Math.random()*0.002;this.size=3+Math.random()*2;this.trail=[];this.x=0;this.y=0}
+    update(){
+      this.t+=this.speed;if(this.t>=this.path.length-1)this.t=0;
+      const seg=Math.floor(this.t);const frac=this.t-seg;
+      const a=getPos(nodes[this.path[seg]]),b=getPos(nodes[this.path[Math.min(seg+1,this.path.length-1)]]);
+      this.x=a.x+(b.x-a.x)*frac;this.y=a.y+(b.y-a.y)*frac;
+      this.trail.push({x:this.x,y:this.y,a:1});
+      if(this.trail.length>20)this.trail.shift();
+      this.trail.forEach(t=>t.a*=0.9);
+    }
+    draw(){
+      // trail
+      for(let i=0;i<this.trail.length-1;i++){
+        const t=this.trail[i];
+        ctx.beginPath();ctx.arc(t.x,t.y,this.size*t.a*0.5,0,Math.PI*2);
+        const alphaHex=Math.floor(t.a*40).toString(16).padStart(2,'0');
+        ctx.fillStyle=this.color+alphaHex;ctx.fill();
+      }
+      // head
+      ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+      ctx.fillStyle=this.color;ctx.fill();
+      ctx.beginPath();ctx.arc(this.x,this.y,this.size*2.5,0,Math.PI*2);
+      const grd=ctx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.size*2.5);
+      grd.addColorStop(0,this.color+'44');grd.addColorStop(1,this.color+'00');
+      ctx.fillStyle=grd;ctx.fill();
+    }
+  }
+  // initialize flow particles (5 per flow)
+  Object.values(flows).forEach(f=>{for(let i=0;i<5;i++)f.particles.push(new FlowParticle(f.path,f.color))})
+
+  function draw(){
+    ctx.clearRect(0,0,w,h);time+=0.01;
+    hovered=null;
+
+    // base edges
+    baseEdges.forEach(([a,b])=>{
+      const pa=getPos(nodes[a]),pb=getPos(nodes[b]);
+      ctx.beginPath();ctx.moveTo(pa.x,pa.y);ctx.lineTo(pb.x,pb.y);
+      ctx.strokeStyle='rgba(0,240,255,0.06)';ctx.lineWidth=1;ctx.stroke();
+      // subtle traveling dot
+      if(archFlowMode==='none'){
+        const t=(time*0.5+a*0.3)%1;
+        const dx=pa.x+(pb.x-pa.x)*t,dy=pa.y+(pb.y-pa.y)*t;
+        ctx.beginPath();ctx.arc(dx,dy,1.5,0,Math.PI*2);ctx.fillStyle='rgba(0,240,255,0.25)';ctx.fill();
+      }
+    });
+
+    // additional edges for ingress/user
+    const extraEdges=[[10,9],[9,7],[9,8]];
+    extraEdges.forEach(([a,b])=>{
+      const pa=getPos(nodes[a]),pb=getPos(nodes[b]);
+      ctx.beginPath();ctx.moveTo(pa.x,pa.y);ctx.lineTo(pb.x,pb.y);
+      ctx.strokeStyle='rgba(255,90,0,0.06)';ctx.lineWidth=1;ctx.stroke();
+    });
+
+    // draw active flow path highlight
+    if(archFlowMode!=='none'&&flows[archFlowMode]){
+      const f=flows[archFlowMode];
+      // draw highlighted path lines
+      for(let i=0;i<f.path.length-1;i++){
+        const pa=getPos(nodes[f.path[i]]),pb=getPos(nodes[f.path[i+1]]);
+        ctx.beginPath();ctx.moveTo(pa.x,pa.y);ctx.lineTo(pb.x,pb.y);
+        ctx.strokeStyle=f.color+'55';ctx.lineWidth=2;ctx.stroke();
+        // arrowhead
+        const angle=Math.atan2(pb.y-pa.y,pb.x-pa.x);
+        const mx2=(pa.x+pb.x)/2,my2=(pa.y+pb.y)/2;
+        ctx.beginPath();ctx.moveTo(mx2+8*Math.cos(angle),my2+8*Math.sin(angle));
+        ctx.lineTo(mx2-6*Math.cos(angle-0.4),my2-6*Math.sin(angle-0.4));
+        ctx.lineTo(mx2-6*Math.cos(angle+0.4),my2-6*Math.sin(angle+0.4));
+        ctx.closePath();ctx.fillStyle=f.color+'88';ctx.fill();
+      }
+      // animate particles
+      f.particles.forEach(p=>{p.update();p.draw()});
+      // flow label
+      ctx.font='500 9px "Share Tech Mono"';ctx.textAlign='center';ctx.fillStyle=f.color+'aa';
+      ctx.fillText(f.label,w/2,h-8);
+    }
+
+    // nodes
+    nodes.forEach((n,i)=>{
+      const p=getPos(n);
+      const dist=Math.sqrt((mx-p.x)**2+(my-p.y)**2);
+      const isHov=dist<n.r+10;
+      if(isHov)hovered=n;
+      // dim non-path nodes during flow
+      let dimmed=false;
+      if(archFlowMode!=='none'&&flows[archFlowMode]){
+        dimmed=!flows[archFlowMode].path.includes(i);
+      }
+      const alpha=dimmed?0.25:1;
+      // glow
+      const grd=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,n.r*2);
+      grd.addColorStop(0,n.color+(dimmed?'08':'15'));grd.addColorStop(1,'transparent');
+      ctx.fillStyle=grd;ctx.fillRect(p.x-n.r*2,p.y-n.r*2,n.r*4,n.r*4);
+      // shape
+      ctx.globalAlpha=alpha;
+      if(n.type==='node'){
+        ctx.strokeStyle=isHov?n.color+'aa':n.color+'33';ctx.lineWidth=isHov?2:1;
+        ctx.strokeRect(p.x-n.r,p.y-n.r,n.r*2,n.r*2);
+      }else if(n.type==='user'){
+        // diamond shape for user
+        ctx.beginPath();
+        ctx.moveTo(p.x,p.y-n.r);ctx.lineTo(p.x+n.r,p.y);ctx.lineTo(p.x,p.y+n.r);ctx.lineTo(p.x-n.r,p.y);ctx.closePath();
+        ctx.strokeStyle=isHov?n.color+'cc':n.color+'44';ctx.lineWidth=isHov?2:1;ctx.stroke();
+      }else if(n.type==='ing'){
+        // hexagon for ingress
+        ctx.beginPath();
+        for(let a=0;a<6;a++){const ang=Math.PI/3*a-Math.PI/6;ctx.lineTo(p.x+n.r*Math.cos(ang),p.y+n.r*Math.sin(ang))}
+        ctx.closePath();ctx.strokeStyle=isHov?n.color+'cc':n.color+'44';ctx.lineWidth=isHov?2:1;ctx.stroke();
+      }else{
+        ctx.beginPath();ctx.arc(p.x,p.y,n.r+(isHov?3:0),0,Math.PI*2);
+        ctx.strokeStyle=isHov?n.color+'cc':n.color+'44';ctx.lineWidth=isHov?2:1;ctx.stroke();
+      }
+      ctx.fillStyle=isHov?'#fff':n.color+'99';ctx.font=`${isHov?'700':'500'} ${n.type==='node'?10:9}px Orbitron`;
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,p.x,p.y);
+      ctx.globalAlpha=1;
+    });
+    // pods inside nodes
+    pods.forEach(p=>{
+      const n=nodes[p.node],pos=getPos(n);
+      const px=pos.x+p.ox,py=pos.y+p.oy;
+      const s=8+Math.sin(time*2+p.ox)*1;
+      let dimmed=false;
+      if(archFlowMode!=='none'&&flows[archFlowMode])dimmed=!flows[archFlowMode].path.includes(p.node);
+      ctx.globalAlpha=dimmed?0.15:1;
+      ctx.fillStyle='rgba(255,45,149,0.25)';ctx.fillRect(px-s/2,py-s/2,s,s);
+      ctx.strokeStyle='rgba(255,45,149,0.5)';ctx.lineWidth=0.5;ctx.strokeRect(px-s/2,py-s/2,s,s);
+      ctx.globalAlpha=1;
+    });
+    // tooltip with extended info
+    if(hovered){
+      const p=getPos(hovered);
+      const desc=hovered.desc||'';
+      const lines=desc.split('\n');
+      const boxW=Math.max(...lines.map(l=>l.length))*7+24;
+      const boxH=lines.length*16+16;
+      let tx=p.x+hovered.r+12,ty=p.y-boxH/2;
+      if(tx+boxW>w)tx=p.x-hovered.r-boxW-12;
+      if(ty<4)ty=4;if(ty+boxH>h)ty=h-boxH-4;
+      ctx.fillStyle='rgba(4,8,16,0.94)';
+      ctx.fillRect(tx,ty,boxW,boxH);
+      ctx.strokeStyle=hovered.color+'44';ctx.lineWidth=1;ctx.strokeRect(tx,ty,boxW,boxH);
+      // accent line
+      ctx.fillStyle=hovered.color;ctx.fillRect(tx,ty,2,boxH);
+      ctx.fillStyle='rgba(200,214,229,0.75)';ctx.font='10px "Share Tech Mono"';ctx.textAlign='left';
+      lines.forEach((l,i)=>ctx.fillText(l,tx+12,ty+16+i*16));
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ============ TERMINAL ============
+const termBody=document.getElementById('terminalBody'),termInput=document.getElementById('termInput');
+const sugContainer=document.getElementById('cmdSuggestions');
+const suggestions=['kubectl get pods','kubectl get nodes','kubectl get services','kubectl get deployments',
+  'kubectl describe pod nginx','kubectl scale deployment web-app --replicas=5',
+  'kubectl logs nginx-pod','kubectl get namespaces','kubectl apply -f deployment.yaml',
+  'kubectl rollout status deployment/web-app','kubectl get configmaps','kubectl get pvc'];
+suggestions.forEach(s=>{
+  const chip=document.createElement('div');chip.className='cmd-chip';chip.textContent=s;
+  chip.addEventListener('click',()=>{termInput.value=s;processCmd(s)});
+  sugContainer.appendChild(chip);
+});
+
+const cmdResponses={
+  'kubectl get pods':{output:`NAME                       READY   STATUS    RESTARTS   AGE
+<span class="term-success">nginx-pod                  1/1     Running   0          4m</span>
+<span class="term-success">web-app-6d8f5c7b4-x2k9l   1/1     Running   0          12m</span>
+<span class="term-success">web-app-6d8f5c7b4-m8n3p   1/1     Running   0          12m</span>
+<span class="term-success">web-app-6d8f5c7b4-q4j7r   1/1     Running   0          12m</span>
+<span class="term-warn">redis-cache-0              0/1     Pending   0          1m</span>`},
+  'kubectl get nodes':{output:`NAME          STATUS   ROLES           AGE    VERSION
+<span class="term-success">node-alpha    Ready    control-plane   45d    v1.29.1</span>
+<span class="term-success">node-beta     Ready    worker          45d    v1.29.1</span>
+<span class="term-success">node-gamma    Ready    worker          30d    v1.29.1</span>`},
+  'kubectl get services':{output:`NAME           TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)
+<span class="term-success">kubernetes     ClusterIP   10.96.0.1       &lt;none&gt;        443/TCP</span>
+<span class="term-success">web-service    ClusterIP   10.96.42.180    &lt;none&gt;        80/TCP</span>
+<span class="term-success">api-gateway    NodePort    10.96.115.22    &lt;none&gt;        8080:30080/TCP</span>`},
+  'kubectl get deployments':{output:`NAME       READY   UP-TO-DATE   AVAILABLE   AGE
+<span class="term-success">web-app    3/3     3            3           12m</span>`},
+  'kubectl describe pod nginx':{output:`Name:         nginx-pod
+Namespace:    default
+Node:         node-beta/192.168.1.11
+Status:       <span class="term-success">Running</span>
+IP:           10.244.1.15
+Containers:
+  nginx:
+    Image:        nginx:1.25
+    Port:         80/TCP
+    State:        <span class="term-success">Running</span>
+    Started:      2024-01-15T10:23:00Z
+    Ready:        True
+    Restart Count: 0
+Conditions:
+  Type              Status
+  Initialized       True
+  Ready             True
+  ContainersReady   True
+  PodScheduled      True`},
+  'kubectl scale deployment web-app --replicas=5':{output:`<span class="term-success">deployment.apps/web-app scaled</span>
+<span class="term-output">Scaling from 3 to 5 replicas...</span>
+<span class="term-success">web-app-6d8f5c7b4-a1b2c   0/1   ContainerCreating   0   1s</span>
+<span class="term-success">web-app-6d8f5c7b4-d3e4f   0/1   ContainerCreating   0   1s</span>`},
+  'kubectl logs nginx-pod':{output:`<span class="term-output">172.17.0.1 - - [15/Jan/2024:10:24:01 +0000] "GET / HTTP/1.1" 200 615</span>
+<span class="term-output">172.17.0.1 - - [15/Jan/2024:10:24:03 +0000] "GET /healthz HTTP/1.1" 200 2</span>
+<span class="term-output">172.17.0.1 - - [15/Jan/2024:10:25:01 +0000] "GET /api/data HTTP/1.1" 200 1847</span>
+<span class="term-output">172.17.0.1 - - [15/Jan/2024:10:25:15 +0000] "POST /api/submit HTTP/1.1" 201 42</span>`},
+  'kubectl get namespaces':{output:`NAME              STATUS   AGE
+<span class="term-success">default           Active   45d</span>
+<span class="term-success">kube-system       Active   45d</span>
+<span class="term-success">kube-public       Active   45d</span>
+<span class="term-success">production        Active   30d</span>
+<span class="term-success">staging           Active   30d</span>`},
+  'kubectl apply -f deployment.yaml':{output:`<span class="term-success">deployment.apps/web-app configured</span>
+<span class="term-output">Applying changes to cluster...</span>
+<span class="term-success">✓ Resource validated</span>
+<span class="term-success">✓ Deployment updated</span>`},
+  'kubectl rollout status deployment/web-app':{output:`<span class="term-output">Waiting for deployment "web-app" rollout to finish...</span>
+<span class="term-output">3 of 3 updated replicas are available...</span>
+<span class="term-success">deployment "web-app" successfully rolled out</span>`},
+  'kubectl get configmaps':{output:`NAME               DATA   AGE
+<span class="term-success">app-config         3      12m</span>
+<span class="term-success">kube-root-ca.crt   1      45d</span>`},
+  'kubectl get pvc':{output:`NAME       STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS
+<span class="term-success">data-pvc   Bound    pvc-a1b2c3d4-5e6f-7a8b-9c0d-e1f2a3b4c5d6   10Gi       RWO            fast-ssd</span>`}
+};
+
+// ============ TROUBLESHOOT SCENARIOS ============
+let termMode='normal';
+let currentScenario=null;
+let scenarioHintIdx=0;
+
+const troubleshootScenarios=[
+  {name:'CrashLoopBackOff',
+   intro:'A pod is stuck in CrashLoopBackOff. Diagnose the issue.',
+   commands:{
+     'kubectl get pods':{output:`NAME                       READY   STATUS             RESTARTS   AGE
+<span class="term-success">web-app-6d8f5c7b4-x2k9l   1/1     Running            0          12m</span>
+<span class="term-error">api-server-7f9a2c-kn4d2   0/1     CrashLoopBackOff   5          3m</span>
+<span class="term-success">web-app-6d8f5c7b4-m8n3p   1/1     Running            0          12m</span>`},
+     'kubectl describe pod api-server':{output:`Name:         api-server-7f9a2c-kn4d2
+Status:       <span class="term-error">Running (CrashLoopBackOff)</span>
+Containers:
+  api:
+    Image:        myapi:latest
+    State:        <span class="term-error">Waiting (CrashLoopBackOff)</span>
+    Last State:   Terminated (Error, exit code 1)
+    Restart Count: 5
+Events:
+  <span class="term-warn">Warning  BackOff  kubelet  Back-off restarting failed container</span>
+  <span class="term-error">Warning  Failed   kubelet  Error: container exited with code 1</span>`},
+     'kubectl logs api-server':{output:`<span class="term-output">Starting API server...</span>
+<span class="term-output">Loading configuration from /etc/config/app.yaml</span>
+<span class="term-error">FATAL: missing required environment variable DATABASE_URL</span>
+<span class="term-error">Error: Cannot connect to database - connection string is empty</span>
+<span class="term-error">Process exited with code 1</span>`},
+     'kubectl get configmaps':{output:`NAME               DATA   AGE
+<span class="term-success">kube-root-ca.crt   1      45d</span>
+<span class="term-warn">No configmap "api-config" found — it may be missing!</span>`},
+   },
+   hints:['Try: kubectl get pods to see the broken pod','Use: kubectl describe pod api-server to see events','Use: kubectl logs api-server to find the root cause','Root cause: The pod is missing a DATABASE_URL env variable. A ConfigMap or Secret needs to be created and mounted.'],
+   solution:'The api-server pod is crashing because it requires a DATABASE_URL environment variable that was never set. Fix: create a ConfigMap or Secret with the DB connection string and reference it in the Deployment spec.'},
+  {name:'ImagePullBackOff',
+   intro:'A deployment is failing to pull its container image. Find out why.',
+   commands:{
+     'kubectl get pods':{output:`NAME                       READY   STATUS             RESTARTS   AGE
+<span class="term-success">web-app-6d8f5c7b4-x2k9l   1/1     Running            0          12m</span>
+<span class="term-error">billing-svc-5c8a1-jk92x   0/1     ImagePullBackOff   0          2m</span>`},
+     'kubectl describe pod billing-svc':{output:`Name:         billing-svc-5c8a1-jk92x
+Status:       <span class="term-error">Pending</span>
+Containers:
+  billing:
+    Image:        registry.internal.io/billing:v3.2.1
+    State:        <span class="term-error">Waiting (ImagePullBackOff)</span>
+Events:
+  <span class="term-error">Failed   kubelet  Failed to pull image "registry.internal.io/billing:v3.2.1"</span>
+  <span class="term-error">Failed   kubelet  Error: unauthorized: authentication required</span>
+  <span class="term-warn">Warning  BackOff  kubelet  Back-off pulling image</span>`},
+     'kubectl get secrets':{output:`NAME                  TYPE                                  DATA   AGE
+<span class="term-success">default-token-x9k2m   kubernetes.io/service-account-token   3      45d</span>
+<span class="term-warn">No imagePullSecrets configured for this namespace</span>`},
+   },
+   hints:['Start with: kubectl get pods to spot the failing pod','Use: kubectl describe pod billing-svc to read the events','Look for "unauthorized" — it means registry auth is missing','Use: kubectl get secrets to confirm no imagePullSecret exists','Fix: Create a docker-registry secret and add imagePullSecrets to the pod spec.'],
+   solution:'The private registry requires authentication. No imagePullSecret is configured in the namespace. Fix: kubectl create secret docker-registry regcred --docker-server=registry.internal.io --docker-username=user --docker-password=pass, then add imagePullSecrets to the Deployment.'},
+  {name:'Pending Pod (Resources)',
+   intro:'A pod has been Pending for several minutes. No node can schedule it.',
+   commands:{
+     'kubectl get pods':{output:`NAME                       READY   STATUS    RESTARTS   AGE
+<span class="term-success">web-app-6d8f5c7b4-x2k9l   1/1     Running   0          12m</span>
+<span class="term-warn">ml-trainer-8d2f1-xq4n7    0/1     Pending   0          8m</span>`},
+     'kubectl describe pod ml-trainer':{output:`Name:         ml-trainer-8d2f1-xq4n7
+Status:       <span class="term-warn">Pending</span>
+Containers:
+  trainer:
+    Image:     ml-framework:2.1
+    Requests:
+      cpu:     <span class="term-warn">8</span>
+      memory:  <span class="term-warn">32Gi</span>
+      nvidia.com/gpu: <span class="term-warn">2</span>
+Events:
+  <span class="term-warn">Warning  FailedScheduling  default-scheduler</span>
+  <span class="term-warn">0/3 nodes are available: 3 Insufficient nvidia.com/gpu,</span>
+  <span class="term-warn">2 Insufficient memory, 1 Insufficient cpu.</span>`},
+     'kubectl get nodes':{output:`NAME          STATUS   ROLES           AGE    VERSION
+<span class="term-success">node-alpha    Ready    control-plane   45d    v1.29.1</span>
+<span class="term-success">node-beta     Ready    worker          45d    v1.29.1</span>
+<span class="term-success">node-gamma    Ready    worker          30d    v1.29.1</span>`},
+     'kubectl describe node node-beta':{output:`Name:         node-beta
+Allocatable:
+  cpu:              4
+  memory:           16Gi
+  nvidia.com/gpu:   0
+Allocated resources:
+  cpu:     3200m (80%)
+  memory:  12Gi  (75%)`},
+   },
+   hints:['Check: kubectl get pods to find the Pending pod','Run: kubectl describe pod ml-trainer to see scheduling errors','The pod requests 8 CPU, 32Gi RAM, and 2 GPUs','Check node capacity: kubectl describe node node-beta','None of the nodes have GPUs or enough resources. You need to add a GPU-enabled node or reduce the resource request.'],
+   solution:'The pod requests resources (8 CPU, 32Gi RAM, 2 GPUs) that no node in the cluster can satisfy. Fix: Add a node with GPU support, or reduce the pod\'s resource requests to fit available capacity.'}
+];
+
+function setTermMode(mode,btn){
+  termMode=mode;
+  document.querySelectorAll('.troubleshoot-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  termBody.innerHTML='';
+  const hint=document.getElementById('troubleshootHint');
+  if(mode==='troubleshoot'){
+    document.getElementById('termTitle').textContent='kubectl \u2014 TROUBLESHOOT MODE';
+    document.getElementById('termPrompt').textContent='debug@nexus:~$';
+    // pick random scenario
+    currentScenario=troubleshootScenarios[Math.floor(Math.random()*troubleshootScenarios.length)];
+    scenarioHintIdx=0;
+    termBody.innerHTML=`<div class="term-line"><span class="term-error">\u26A0 INCIDENT ALERT: ${currentScenario.name}</span></div>
+    <div class="term-line"><span class="term-output">${currentScenario.intro}</span></div>
+    <div class="term-line"><span class="term-output">Investigate using kubectl commands. Use the hint button if you get stuck.</span></div>`;
+    // update suggestions
+    sugContainer.innerHTML='';
+    Object.keys(currentScenario.commands).forEach(s=>{
+      const chip=document.createElement('div');chip.className='cmd-chip';chip.textContent=s;
+      chip.addEventListener('click',()=>{termInput.value=s;processCmd(s)});
+      sugContainer.appendChild(chip);
+    });
+    // add solution chip
+    const solChip=document.createElement('div');solChip.className='cmd-chip';solChip.textContent='show solution';
+    solChip.style.borderColor='rgba(255,45,149,0.3)';solChip.style.color='var(--magenta)';
+    solChip.addEventListener('click',()=>{processCmd('show solution')});
+    sugContainer.appendChild(solChip);
+    hint.innerHTML='<button class="hint-btn" onclick="showTroubleshootHint()">SHOW HINT</button>';
+  }else{
+    document.getElementById('termTitle').textContent='kubectl \u2014 cluster-nexus';
+    document.getElementById('termPrompt').textContent='k8s@nexus:~$';
+    currentScenario=null;
+    termBody.innerHTML='<div class="term-line"><span class="term-output">Welcome to K8S Nexus Terminal. Type a kubectl command or click a suggestion below.</span></div>';
+    sugContainer.innerHTML='';
+    suggestions.forEach(s=>{
+      const chip=document.createElement('div');chip.className='cmd-chip';chip.textContent=s;
+      chip.addEventListener('click',()=>{termInput.value=s;processCmd(s)});
+      sugContainer.appendChild(chip);
+    });
+    hint.innerHTML='';
+  }
+}
+
+function showTroubleshootHint(){
+  if(!currentScenario)return;
+  const hint=document.getElementById('troubleshootHint');
+  if(scenarioHintIdx<currentScenario.hints.length){
+    hint.innerHTML=`<span class="term-warn">\u{1F4A1} ${currentScenario.hints[scenarioHintIdx]}</span> <button class="hint-btn" onclick="showTroubleshootHint()">NEXT HINT</button>`;
+    scenarioHintIdx++;
+  }else{
+    hint.innerHTML='<span class="term-warn">No more hints. Try: show solution</span>';
+  }
+}
+
+// init normal mode button
+setTimeout(()=>document.getElementById('modeNormal').classList.add('active'),50);
+
+function processCmd(cmd){
+  const promptText=termMode==='troubleshoot'?'debug@nexus:~$':'k8s@nexus:~$';
+  const line=document.createElement('div');line.className='term-line';
+  line.innerHTML=`<span class="term-prompt">${promptText}</span> <span class="term-cmd">${escHtml(cmd)}</span>`;
+  termBody.appendChild(line);
+  const outLine=document.createElement('div');
+  if(termMode==='troubleshoot'&&currentScenario){
+    if(cmd.trim()==='show solution'){
+      outLine.innerHTML=`<span class="term-success">\u2705 SOLUTION: ${currentScenario.solution}</span>`;
+    }else{
+      // fuzzy match: check if any key starts with or contains the cmd
+      const match=Object.keys(currentScenario.commands).find(k=>cmd.trim()===k||k.includes(cmd.trim())||cmd.trim().includes(k.split(' ').slice(-1)[0]));
+      if(match){outLine.innerHTML=`<span class="term-output">${currentScenario.commands[match].output}</span>`}
+      else{outLine.innerHTML=`<span class="term-warn">Command not relevant to this scenario. Try the suggested commands.</span>`}
+    }
+  }else{
+    const resp=cmdResponses[cmd.trim()];
+    if(resp){outLine.innerHTML=`<span class="term-output">${resp.output}</span>`}
+    else{outLine.innerHTML=`<span class="term-error">error: unknown command "${escHtml(cmd)}". Try one of the suggested commands.</span>`}
+  }
+  termBody.appendChild(outLine);
+  termBody.scrollTop=termBody.scrollHeight;
+  termInput.value='';
+}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+// ============ COMMAND HISTORY & TAB COMPLETION ============
+const cmdHistory=[];
+let historyIdx=-1;
+const termAC=document.getElementById('termAutocomplete');
+let acItems=[];
+let acSelectedIdx=-1;
+
+function getAllCommands(){
+  if(termMode==='troubleshoot'&&currentScenario)return Object.keys(currentScenario.commands).concat(['show solution']);
+  return suggestions;
+}
+
+function showAutocomplete(val){
+  if(!val){termAC.classList.remove('visible');acItems=[];acSelectedIdx=-1;return}
+  const lower=val.toLowerCase();
+  acItems=getAllCommands().filter(c=>c.toLowerCase().includes(lower)&&c.toLowerCase()!==lower);
+  if(acItems.length===0){termAC.classList.remove('visible');acSelectedIdx=-1;return}
+  acSelectedIdx=-1;
+  termAC.innerHTML=acItems.map((item,i)=>{
+    const idx=item.toLowerCase().indexOf(lower);
+    const highlighted=item.slice(0,idx)+'<span class="match">'+item.slice(idx,idx+val.length)+'</span>'+item.slice(idx+val.length);
+    return `<div class="term-ac-item" data-idx="${i}" onclick="selectAC(${i})">${highlighted}</div>`;
+  }).join('');
+  termAC.classList.add('visible');
+}
+
+function selectAC(idx){
+  if(acItems[idx]){termInput.value=acItems[idx];termAC.classList.remove('visible');acItems=[];acSelectedIdx=-1;termInput.focus()}
+}
+
+termInput.addEventListener('input',()=>showAutocomplete(termInput.value));
+termInput.addEventListener('blur',()=>setTimeout(()=>{termAC.classList.remove('visible')},150));
+
+termInput.addEventListener('keydown',e=>{
+  // autocomplete navigation
+  if(termAC.classList.contains('visible')&&acItems.length>0){
+    if(e.key==='ArrowDown'){e.preventDefault();acSelectedIdx=Math.min(acSelectedIdx+1,acItems.length-1);updateACSelection();return}
+    if(e.key==='ArrowUp'&&acSelectedIdx>=0){e.preventDefault();acSelectedIdx=Math.max(acSelectedIdx-1,-1);updateACSelection();return}
+    if((e.key==='Tab'||e.key==='Enter')&&acSelectedIdx>=0){e.preventDefault();selectAC(acSelectedIdx);return}
+    if(e.key==='Tab'&&acSelectedIdx<0&&acItems.length>0){e.preventDefault();selectAC(0);return}
+  }
+  // Tab with no autocomplete visible
+  if(e.key==='Tab'){e.preventDefault();showAutocomplete(termInput.value||'kubectl');if(!termInput.value)termInput.value='kubectl ';return}
+  // command history
+  if(e.key==='ArrowUp'){e.preventDefault();if(cmdHistory.length>0){historyIdx=Math.min(historyIdx+1,cmdHistory.length-1);termInput.value=cmdHistory[historyIdx]}return}
+  if(e.key==='ArrowDown'){e.preventDefault();if(historyIdx>0){historyIdx--;termInput.value=cmdHistory[historyIdx]}else{historyIdx=-1;termInput.value=''}return}
+  if(e.key==='Escape'){termAC.classList.remove('visible');return}
+  // enter to execute
+  if(e.key==='Enter'&&termInput.value.trim()){
+    cmdHistory.unshift(termInput.value.trim());historyIdx=-1;
+    termAC.classList.remove('visible');
+    processCmd(termInput.value.trim());
+  }
+});
+
+function updateACSelection(){
+  termAC.querySelectorAll('.term-ac-item').forEach((el,i)=>{el.classList.toggle('selected',i===acSelectedIdx)});
+  if(acSelectedIdx>=0)termInput.value=acItems[acSelectedIdx];
+}
+
+// ============ COMPARISON PANELS ============
+const comparisons=[
+  {tab:'DEPLOYMENT vs STATEFULSET',left:{title:'DEPLOYMENT',items:['Stateless workloads','Pods are interchangeable','Random pod names (hash suffix)','Shared storage (or none)','Parallel scaling — all at once','Rolling updates replace any pod','Use for: web servers, APIs, workers']},
+   right:{title:'STATEFULSET',items:['Stateful workloads','Each pod has a unique identity','Stable pod names (ordinal index)','Per-pod persistent storage','Ordered scaling — one at a time','Ordered updates (reverse ordinal)','Use for: databases, caches, queues']}},
+  {tab:'CONFIGMAP vs SECRET',left:{title:'CONFIGMAP',items:['Stores non-sensitive config data','Plain text key-value pairs','Mounted as files or env vars','Visible in kubectl describe','No encryption at rest by default','Use for: config files, feature flags','Max size: 1MB per ConfigMap']},
+   right:{title:'SECRET',items:['Stores sensitive data','Base64-encoded values','Mounted as files or env vars','Hidden from kubectl describe','Can be encrypted at rest (EncryptionConfig)','Use for: passwords, tokens, TLS certs','Types: Opaque, docker-registry, tls']}},
+  {tab:'SERVICE vs INGRESS',left:{title:'SERVICE',items:['L4 load balancing (TCP/UDP)','ClusterIP: internal only','NodePort: exposes on each node','LoadBalancer: cloud-provisioned LB','One service per application','Handles port mapping','Direct pod-to-pod communication']},
+   right:{title:'INGRESS',items:['L7 load balancing (HTTP/HTTPS)','Path-based routing (/api, /web)','Host-based routing (virtual hosts)','TLS termination built-in','One ingress for many services','Requires an Ingress Controller','Supports rewrites, rate limiting']}},
+  {tab:'JOB vs CRONJOB',left:{title:'JOB',items:['Runs once to completion','Creates pods that exit successfully','Retry on failure (backoffLimit)','Parallelism control','Tracks completion count','Use for: migrations, batch processing','Cleaned up by TTL controller']},
+   right:{title:'CRONJOB',items:['Runs on a schedule (cron syntax)','Creates Jobs automatically','Handles missed schedules','Concurrency policy control','Keeps history (successfulJobsHistory)','Use for: backups, reports, cleanup','Suspend/resume support']}}
+];
+
+const compareTabs=document.getElementById('compareTabs');
+const compareGrid=document.getElementById('compareGrid');
+
+function renderComparison(idx){
+  const c=comparisons[idx];
+  compareGrid.innerHTML=`
+  <div class="compare-card left"><h3>${c.left.title}</h3><ul>${c.left.items.map(i=>'<li>'+i+'</li>').join('')}</ul></div>
+  <div class="compare-card right"><h3>${c.right.title}</h3><ul>${c.right.items.map(i=>'<li>'+i+'</li>').join('')}</ul></div>`;
+}
+comparisons.forEach((c,i)=>{
+  const tab=document.createElement('button');tab.className='compare-tab';tab.textContent=c.tab;
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.compare-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    renderComparison(i);
+  });
+  compareTabs.appendChild(tab);
+});
+// init first tab
+setTimeout(()=>{
+  const first=compareTabs.querySelector('.compare-tab');
+  if(first){first.classList.add('active');renderComparison(0)}
+},50);
+
+// ============ CLUSTER SIMULATOR ============
+let simState={replicas:3,nodes:[
+  {name:'NODE-ALPHA',pods:[]},
+  {name:'NODE-BETA',pods:[]}
+]};
+let podIdCounter=0;
+function genPodName(){podIdCounter++;return `pod-${podIdCounter.toString(16).padStart(4,'0')}`}
+
+function initSim(){
+  for(let i=0;i<simState.replicas;i++){
+    const ni=i%simState.nodes.length;
+    simState.nodes[ni].pods.push({name:genPodName(),status:'Running',cpu:Math.random()*40+10,mem:Math.random()*30+15});
+  }
+  renderSim();
+}
+
+function renderSim(){
+  const vis=document.getElementById('clusterVis');vis.innerHTML='';
+  document.getElementById('replicaCount').textContent=simState.nodes.reduce((a,n)=>a+n.pods.length,0);
+  document.getElementById('nodeCount').textContent=simState.nodes.length;
+  simState.nodes.forEach((node,ni)=>{
+    const box=document.createElement('div');box.className='node-box active';
+    const totalCpu=node.pods.reduce((a,p)=>a+p.cpu,0)/node.pods.length||0;
+    const totalMem=node.pods.reduce((a,p)=>a+p.mem,0)/node.pods.length||0;
+    box.innerHTML=`<div class="node-header"><span class="node-name">${node.name}</span><span class="node-status">READY</span></div>
+    <div class="pods-container" data-node="${ni}"></div>
+    <div class="node-metrics"><div class="metric"><div class="metric-label">CPU</div><div class="metric-bar"><div class="metric-fill ${totalCpu>70?'warn':''}" style="width:${totalCpu}%"></div></div></div>
+    <div class="metric"><div class="metric-label">MEM</div><div class="metric-bar"><div class="metric-fill ${totalMem>70?'warn':''}" style="width:${totalMem}%"></div></div></div></div>`;
+    vis.appendChild(box);
+    const pc=box.querySelector('.pods-container');
+    node.pods.forEach((pod,pi)=>{
+      const cube=document.createElement('div');
+      const statusClass=pod.status==='Running'?'status-running':pod.status==='Pending'?'status-pending':pod.status==='CrashLoopBackOff'?'status-crashloop':pod.status==='Updating'?'status-updating':'status-running';
+      cube.className=`pod-cube ${statusClass}`;cube.style.animationDelay=`${pi*0.06}s`;
+      const statusIcon=pod.status==='Running'?'R':pod.status==='Pending'?'?':pod.status==='CrashLoopBackOff'?'!':pod.status==='Updating'?'U':'P';
+      cube.innerHTML=`${statusIcon}<div class="pod-tooltip">${pod.name}<br>Status: ${pod.status}<br>CPU: ${pod.cpu.toFixed(0)}% | MEM: ${pod.mem.toFixed(0)}%</div>`;
+      pc.appendChild(cube);
+    });
+  });
+}
+
+function simScale(dir){
+  if(dir>0){
+    const ni=simState.nodes.reduce((mi,n,i,arr)=>n.pods.length<arr[mi].pods.length?i:mi,0);
+    simState.nodes[ni].pods.push({name:genPodName(),status:'Running',cpu:Math.random()*40+10,mem:Math.random()*30+15});
+  }else{
+    const ni=simState.nodes.reduce((mi,n,i,arr)=>n.pods.length>arr[mi].pods.length?i:mi,0);
+    if(simState.nodes[ni].pods.length>0)simState.nodes[ni].pods.pop();
+  }
+  renderSim();
+}
+
+function simAddNode(){
+  const names=['GAMMA','DELTA','EPSILON','ZETA','ETA','THETA'];
+  const name='NODE-'+names[simState.nodes.length-2]||'NODE-'+(simState.nodes.length+1);
+  simState.nodes.push({name,pods:[]});renderSim();
+}
+
+function simRollingUpdate(){
+  const allPods=simState.nodes.flatMap(n=>n.pods);
+  let i=0;
+  function updateNext(){
+    if(i>=allPods.length)return;
+    allPods[i].status='Updating';allPods[i].name=genPodName();
+    allPods[i].cpu=Math.random()*40+10;allPods[i].mem=Math.random()*30+15;
+    renderSim();
+    // flash the cubes
+    const cubes=document.querySelectorAll('.pod-cube');
+    if(cubes[i]){cubes[i].style.borderColor='var(--magenta)';cubes[i].style.background='rgba(255,45,149,0.15)';
+      setTimeout(()=>{if(cubes[i]){cubes[i].style.borderColor='';cubes[i].style.background=''}},600)}
+    i++;setTimeout(updateNext,400);
+  }
+  updateNext();
+}
+initSim();
+
+// ============ EVENT LOG ============
+const eventLogBody=document.getElementById('eventLogBody');
+let eventCounter=0;
+function logEvent(type,msg){
+  eventCounter++;
+  const now=new Date();
+  const time=now.toTimeString().slice(0,8);
+  const entry=document.createElement('div');
+  entry.className='event-entry';
+  entry.innerHTML=`<span class="event-time">${time}</span><span class="event-type ${type}">${type.toUpperCase()}</span><span class="event-msg">${msg}</span>`;
+  eventLogBody.prepend(entry);
+  // keep max 50 entries
+  while(eventLogBody.children.length>50)eventLogBody.lastChild.remove();
+}
+function toggleEventLog(){
+  const log=document.getElementById('eventLog');
+  const btn=document.getElementById('eventLogToggle');
+  log.classList.toggle('open');
+  btn.textContent=log.classList.contains('open')?'[ HIDE ]':'[ SHOW ]';
+}
+logEvent('info','Cluster initialized — all systems nominal');
+
+// ============ CHAOS ENGINEERING ============
+let chaosActive=false;
+let chaosInterval=null;
+let chaosDesiredCounts={}; // track desired replica count per node for self-healing
+
+function toggleChaos(){
+  chaosActive=!chaosActive;
+  const btn=document.getElementById('chaosBtn');
+  btn.classList.toggle('active',chaosActive);
+  btn.textContent=chaosActive?'CHAOS ACTIVE':'CHAOS MODE';
+  if(chaosActive){
+    logEvent('warn','Chaos Engineering mode ENABLED — random pod failures incoming');
+    // snapshot desired counts for self-healing
+    chaosDesiredCounts={};
+    simState.nodes.forEach((n,i)=>{chaosDesiredCounts[i]=n.pods.length});
+    chaosInterval=setInterval(chaosKill,2200);
+  }else{
+    logEvent('info','Chaos Engineering mode DISABLED');
+    clearInterval(chaosInterval);chaosInterval=null;
+  }
+}
+
+function chaosKill(){
+  // pick a random node that has pods
+  const nodesWithPods=simState.nodes.map((n,i)=>({n,i})).filter(x=>x.n.pods.length>0);
+  if(nodesWithPods.length===0)return;
+  const target=nodesWithPods[Math.floor(Math.random()*nodesWithPods.length)];
+  const podIdx=Math.floor(Math.random()*target.n.pods.length);
+  const killedPod=target.n.pods[podIdx];
+  const killedName=killedPod.name;
+
+  // mark as crashing visually
+  logEvent('kill',`Pod ${killedName} terminated on ${target.n.name} (signal: SIGKILL)`);
+  killedPod.status='CrashLoopBackOff';
+  renderSim();
+
+  // find the rendered cube and apply crash animation
+  let cubeIndex=0;
+  for(let ni=0;ni<simState.nodes.length;ni++){
+    if(ni===target.i){
+      const cubes=document.querySelectorAll('.pod-cube');
+      const cube=cubes[cubeIndex+podIdx];
+      if(cube)cube.classList.add('crashing');
+      break;
+    }
+    cubeIndex+=simState.nodes[ni].pods.length;
+  }
+
+  // remove the pod after crash animation
+  setTimeout(()=>{
+    target.n.pods.splice(podIdx,1);
+    renderSim();
+
+    // self-heal: schedule a replacement pod
+    const desired=chaosDesiredCounts[target.i]||0;
+    if(target.n.pods.length<desired&&chaosActive){
+      setTimeout(()=>{
+        if(!chaosActive)return;
+        const newName=genPodName();
+        target.n.pods.push({name:newName,status:'Running',cpu:Math.random()*40+10,mem:Math.random()*30+15});
+        logEvent('heal',`Pod ${newName} spawned on ${target.n.name} (replacement for ${killedName})`);
+        renderSim();
+        // apply heal animation to the new pod
+        setTimeout(()=>{
+          let ci=0;
+          for(let ni=0;ni<simState.nodes.length;ni++){
+            if(ni===target.i){
+              const cubes=document.querySelectorAll('.pod-cube');
+              const cube=cubes[ci+target.n.pods.length-1];
+              if(cube)cube.classList.add('healing');
+              break;
+            }
+            ci+=simState.nodes[ni].pods.length;
+          }
+        },50);
+      },800+Math.random()*600);
+    }
+  },500);
+}
+
+// Update existing sim functions to log events & track desired counts
+const _origSimScale=simScale;
+simScale=function(dir){
+  _origSimScale(dir);
+  if(dir>0){
+    logEvent('info','Scaled up — new pod scheduled');
+    // update desired counts
+    simState.nodes.forEach((n,i)=>{chaosDesiredCounts[i]=n.pods.length});
+  }else{
+    logEvent('info','Scaled down — pod terminated gracefully');
+    simState.nodes.forEach((n,i)=>{chaosDesiredCounts[i]=n.pods.length});
+  }
+};
+const _origSimAddNode=simAddNode;
+simAddNode=function(){
+  _origSimAddNode();
+  logEvent('info',`Node ${simState.nodes[simState.nodes.length-1].name} joined the cluster`);
+  chaosDesiredCounts[simState.nodes.length-1]=0;
+};
+const _origSimRollingUpdate=simRollingUpdate;
+simRollingUpdate=function(){
+  logEvent('info','Rolling update initiated — updating pods sequentially');
+  _origSimRollingUpdate();
+};
+
+// ============ LEARNING PATH ============
+const pathData=[
+  {num:'01',title:'UNDERSTAND PODS',desc:'Start by understanding the Pod\u2014the smallest deployable unit. Every container runs inside a Pod. Think of it as a wrapper that gives containers a shared network and storage context.',
+   insight:'Key insight: A Pod isn\'t just one container. Multi-container Pods use sidecar patterns for logging, proxying, and config injection.'},
+  {num:'02',title:'MASTER DEPLOYMENTS',desc:'Never create bare Pods in production. Use Deployments to manage them declaratively. Deployments handle scaling, rolling updates, and rollbacks automatically.',
+   insight:'Key insight: A Deployment creates a ReplicaSet, which creates Pods. Understanding this chain is crucial for debugging.'},
+  {num:'03',title:'EXPOSE WITH SERVICES',desc:'Pods get random IPs that change. Services provide a stable endpoint. Learn ClusterIP for internal traffic, NodePort for development, and LoadBalancer for production.',
+   insight:'Key insight: Services use label selectors, not direct Pod references. This decoupling is what makes Kubernetes so flexible.'},
+  {num:'04',title:'ROUTE WITH INGRESS',desc:'Services expose at L4 (TCP/UDP). Ingress gives you L7 (HTTP) routing with path-based rules, virtual hosts, and TLS termination\u2014all in a single resource.',
+   insight:'Key insight: Ingress is just a spec. You need an Ingress Controller (NGINX, Traefik, etc.) to actually implement the routing.'},
+  {num:'05',title:'CONFIGURE WITH CONFIGMAPS',desc:'Externalize configuration from your container images. ConfigMaps store key-value pairs or entire config files that get injected into Pods at runtime.',
+   insight:'Key insight: For sensitive data (passwords, API keys), use Secrets instead of ConfigMaps. Secrets are base64-encoded and can be encrypted at rest.'},
+  {num:'06',title:'PERSIST WITH VOLUMES',desc:'Containers are ephemeral\u2014data dies when they restart. PersistentVolumes and PersistentVolumeClaims give your workloads durable storage that survives Pod restarts.',
+   insight:'Key insight: StorageClasses let you define different tiers of storage (fast SSD, cheap HDD) and dynamically provision volumes on demand.'},
+  {num:'07',title:'ISOLATE WITH NAMESPACES',desc:'As your cluster grows, Namespaces let you logically partition resources. Combine with ResourceQuotas and NetworkPolicies for true multi-tenancy.',
+   insight:'Key insight: Some resources are namespace-scoped (Pods, Services), while others are cluster-scoped (Nodes, PersistentVolumes). Know the difference.'}
+];
+const timeline=document.getElementById('pathTimeline');
+pathData.forEach(s=>{
+  const step=document.createElement('div');step.className='path-step';
+  step.innerHTML=`<div class="path-dot"></div><div class="step-num">PHASE ${s.num}</div><h3>${s.title}</h3><p>${s.desc}</p><div class="key-insight">${s.insight}</div>`;
+  timeline.appendChild(step);
+});
+
+// ============ SCROLL REVEAL ============
+const revealEls=document.querySelectorAll('.reveal, .path-step');
+const observer=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')});
+},{threshold:0.1,rootMargin:'0px 0px -60px 0px'});
+revealEls.forEach(el=>observer.observe(el));
+
+// ============ NAV ACTIVE STATE & SCROLL PROGRESS ============
+const sections=document.querySelectorAll('section[id]');
+const navLinks=document.querySelectorAll('.nav-links a');
+const scrollBar=document.getElementById('scrollProgress');
+window.addEventListener('scroll',()=>{
+  // active nav
+  let current='';
+  sections.forEach(s=>{if(window.scrollY>=s.offsetTop-200)current=s.id});
+  navLinks.forEach(a=>{a.classList.toggle('active',a.getAttribute('href')==='#'+current)});
+  // scroll progress bar
+  const scrollTop=window.scrollY;
+  const docHeight=document.documentElement.scrollHeight-window.innerHeight;
+  const pct=docHeight>0?(scrollTop/docHeight)*100:0;
+  scrollBar.style.width=pct+'%';
+  // track visited sections for progress
+  if(current)trackProgress('section',current);
+});
+
+// ============ MOBILE NAV ============
+function toggleMobileNav(){
+  const ham=document.getElementById('navHamburger');
+  const links=document.getElementById('navLinksList');
+  ham.classList.toggle('open');
+  links.classList.toggle('mobile-open');
+}
+// close mobile nav on link click
+document.querySelectorAll('.nav-links a').forEach(a=>{
+  a.addEventListener('click',()=>{
+    document.getElementById('navHamburger').classList.remove('open');
+    document.getElementById('navLinksList').classList.remove('mobile-open');
+  });
+});
+
+// ============ KEYBOARD NAVIGATION ============
+const sectionIds=['hero','concepts','architecture','terminal','compare','simulator','path','quiz'];
+document.addEventListener('keydown',e=>{
+  // don't capture when typing in input
+  if(document.activeElement===termInput)return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'){
+    e.preventDefault();
+    const cur=sectionIds.findIndex(id=>{const el=document.getElementById(id);return el&&window.scrollY<el.offsetTop+el.offsetHeight-300});
+    const next=Math.min(cur+1,sectionIds.length-1);
+    document.getElementById(sectionIds[next]).scrollIntoView({behavior:'smooth'});
+  }
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp'){
+    e.preventDefault();
+    const cur=sectionIds.findIndex(id=>{const el=document.getElementById(id);return el&&window.scrollY<el.offsetTop+el.offsetHeight-300});
+    const prev=Math.max(cur-1,0);
+    document.getElementById(sectionIds[prev]).scrollIntoView({behavior:'smooth'});
+  }
+});
+
+// ============ PROGRESS TRACKING (localStorage) ============
+const PROGRESS_KEY='k8s_nexus_progress';
+function loadProgress(){try{return JSON.parse(localStorage.getItem(PROGRESS_KEY))||{sections:{},concepts:{},quiz:{score:0,answered:{}}};}catch(e){return{sections:{},concepts:{},quiz:{score:0,answered:{}}}}}
+function saveProgress(p){try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(p))}catch(e){}}
+function trackProgress(type,id){
+  const p=loadProgress();
+  if(type==='section')p.sections[id]=true;
+  if(type==='concept')p.concepts[id]=true;
+  saveProgress(p);
+  updateProgressBadges();
+}
+function updateProgressBadges(){
+  const p=loadProgress();
+  // concept cards
+  document.querySelectorAll('.concept-card').forEach((card,i)=>{
+    if(concepts[i]&&p.concepts[concepts[i].id]){
+      let badge=card.querySelector('.card-badge');
+      if(!badge){badge=document.createElement('div');badge.className='card-badge';badge.textContent='VIEWED';card.appendChild(badge)}
+      badge.classList.add('visited');
+    }
+  });
+  // path steps
+  document.querySelectorAll('.path-step').forEach((step,i)=>{
+    if(p.sections['path']){
+      const check=step.querySelector('.step-check');
+      if(!check){
+        const c=document.createElement('div');c.className='step-check';c.textContent='\u2713';step.appendChild(c);
+        step.classList.add('completed');
+      }
+    }
+  });
+}
+// track concept views
+const origShowDetail=showDetail;
+showDetail=function(c){trackProgress('concept',c.id);origShowDetail(c)};
+// load on init
+setTimeout(updateProgressBadges,200);
+
+// ============ QUIZ ENGINE ============
+const quizQuestions=[
+  {q:'What is the smallest deployable unit in Kubernetes?',
+   opts:['Container','Pod','Deployment','Node'],correct:1,
+   explain:'A Pod is the smallest deployable unit. It wraps one or more containers with shared networking and storage. You never deploy a container directly\u2014it always lives inside a Pod.'},
+  {q:'Which controller ensures exactly one Pod runs on every node?',
+   opts:['Deployment','StatefulSet','DaemonSet','ReplicaSet'],correct:2,
+   explain:'DaemonSets ensure a copy of a Pod runs on every (or selected) node. Common for logging agents, monitoring, and network plugins.'},
+  {q:'What does a Service provide that Pods do not?',
+   opts:['Container isolation','Persistent storage','Stable network endpoint','CPU scheduling'],correct:2,
+   explain:'Pods get ephemeral IPs that change on restart. Services provide a stable ClusterIP and DNS name that load-balances across matching Pods.'},
+  {q:'A Pod is stuck in ImagePullBackOff. What is the most likely cause?',
+   opts:['Insufficient CPU resources','The container image does not exist or auth is missing','The node is cordoned','The Pod has no readiness probe'],correct:1,
+   explain:'ImagePullBackOff means the kubelet cannot pull the container image\u2014usually because the image tag is wrong, the registry is unreachable, or imagePullSecrets are missing.'},
+  {q:'What is the purpose of a PersistentVolumeClaim (PVC)?',
+   opts:['To request network bandwidth','To claim CPU resources for a Pod','To request storage that outlives a Pod','To create a new namespace'],correct:2,
+   explain:'A PVC is a request for persistent storage. It binds to a PersistentVolume and provides durable storage that survives Pod restarts and rescheduling.'},
+  {q:'Which resource type should you use for a MySQL database cluster?',
+   opts:['Deployment','DaemonSet','StatefulSet','Job'],correct:2,
+   explain:'StatefulSets provide stable network identities, ordered deployment, and per-pod persistent storage\u2014all essential for stateful workloads like databases.'},
+  {q:'What does RBAC stand for in Kubernetes?',
+   opts:['Resource-Based Access Configuration','Role-Based Access Control','Runtime Binary Access Check','Replica-Based Auto Configuration'],correct:1,
+   explain:'Role-Based Access Control (RBAC) defines who (subjects) can do what (verbs) on which resources, enforcing the principle of least privilege.'},
+  {q:'A CronJob schedule of "0 2 * * *" means:',
+   opts:['Every 2 minutes','Every 2 hours','Every day at 2:00 AM','Every Monday at 2:00 AM'],correct:2,
+   explain:'Cron format: minute hour day-of-month month day-of-week. "0 2 * * *" = minute 0, hour 2, every day, every month, every weekday = daily at 2:00 AM.'},
+  {q:'What happens when you delete a Deployment?',
+   opts:['Only the Deployment object is removed','The Deployment, its ReplicaSets, and all Pods are deleted','Pods continue running without management','The namespace is deleted'],correct:1,
+   explain:'Deleting a Deployment cascades: it deletes the owned ReplicaSets, which in turn delete their Pods. The entire workload is cleaned up.'},
+  {q:'Which Ingress feature is NOT available with a plain Service?',
+   opts:['Load balancing','Path-based HTTP routing','TCP port exposure','Pod selection by labels'],correct:1,
+   explain:'Services operate at L4 (TCP/UDP). Ingress adds L7 capabilities: HTTP path-based routing, host-based virtual hosting, and TLS termination.'}
+];
+
+let quizIdx=0;
+let quizScore=0;
+let quizAnswered={};
+
+function initQuiz(){
+  const p=loadProgress();
+  quizScore=p.quiz.score||0;
+  quizAnswered=p.quiz.answered||{};
+  renderQuiz();
+}
+
+function renderQuiz(){
+  const card=document.getElementById('quizCard');
+  const q=quizQuestions[quizIdx];
+  const answered=quizAnswered[quizIdx]!==undefined;
+  const userAnswer=quizAnswered[quizIdx];
+  card.innerHTML=`
+    <div class="quiz-num">QUESTION ${quizIdx+1} OF ${quizQuestions.length}</div>
+    <h3>${q.q}</h3>
+    <div class="quiz-options">
+      ${q.opts.map((opt,i)=>{
+        let cls='quiz-option';
+        if(answered){
+          cls+=' disabled';
+          if(i===q.correct)cls+=' correct';
+          else if(i===userAnswer&&userAnswer!==q.correct)cls+=' wrong';
+        }
+        return `<button class="${cls}" onclick="quizAnswer(${i})">${opt}</button>`;
+      }).join('')}
+    </div>
+    <div class="quiz-explain ${answered?'visible':''}">${q.explain}</div>`;
+  document.getElementById('quizPrev').disabled=quizIdx===0;
+  document.getElementById('quizNext').textContent=quizIdx===quizQuestions.length-1?'RESTART \u21BB':'NEXT \u00BB';
+  document.getElementById('quizScoreDisplay').textContent=quizScore;
+  document.getElementById('quizTotalDisplay').textContent=quizQuestions.length;
+}
+
+function quizAnswer(idx){
+  if(quizAnswered[quizIdx]!==undefined)return;
+  quizAnswered[quizIdx]=idx;
+  if(idx===quizQuestions[quizIdx].correct)quizScore++;
+  // save
+  const p=loadProgress();
+  p.quiz.score=quizScore;p.quiz.answered=quizAnswered;saveProgress(p);
+  renderQuiz();
+}
+
+function quizNav(dir){
+  if(dir>0&&quizIdx===quizQuestions.length-1){
+    // restart
+    quizIdx=0;quizScore=0;quizAnswered={};
+    const p=loadProgress();p.quiz={score:0,answered:{}};saveProgress(p);
+  }else{
+    quizIdx=Math.max(0,Math.min(quizIdx+dir,quizQuestions.length-1));
+  }
+  renderQuiz();
+}
+initQuiz();
+</script>
+</body>
+</html>
